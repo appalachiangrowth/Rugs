@@ -20,6 +20,8 @@ export type Shot = {
   corners: Point[] | null;
   /** what the photo seems to show; gone once the admin has chosen */
   seen?: Look;
+  /** a view of the room: the shape of the rug for which the corners were found. Empty = set by hand */
+  found?: string;
   error?: string;
 };
 

@@ -1438,7 +1438,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     return out;
   }
   const SHOTN = ["Whole rug", "Centre detail", "Corner & border", "Fringe & finish"];
-  const TILED = "The full view is put together from photos of parts of this rug, at its real size. The other photos show the rug itself.";
+  const TILED = "The full view is made from photos of this rug, straightened and put together at its real size. The other photos show the rug as it is.";
   /* what the gallery on a rug's page shows: its own photos, or details cut from the picture when there is only one */
   function gallery(r) {
     if (r.photos.length < 2 && !r.tiled) return null;

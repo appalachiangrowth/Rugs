@@ -818,3 +818,16 @@ iframe {
   padding: 7px 9px;
   font-size: 15px;
 }
+
+.parts > .wide {
+  grid-column: 1 / -1;
+}
+.corners.out {
+  width: 100%;
+  background: #e9dcc6;
+}
+.corners.out img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}

@@ -19,15 +19,16 @@ import { applyDecorators } from "@nestjs/common";
 import { Clean, ToBool } from "../common/clean";
 import { COLLECTIONS, MAX_PHOTOS, PATTERNS, REPEAT_MODES, TAGS, UNITS, type Unit } from "./rug";
 
+/** 0 to 1 is inside the photo; a corner of a large rug may lie outside it */
 export class PointDto {
   @IsNumber()
-  @Min(0)
-  @Max(1)
+  @Min(-4)
+  @Max(5)
   x: number;
 
   @IsNumber()
-  @Min(0)
-  @Max(1)
+  @Min(-4)
+  @Max(5)
   y: number;
 }
 

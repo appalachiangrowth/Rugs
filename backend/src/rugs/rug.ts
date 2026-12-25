@@ -27,12 +27,15 @@ export const MAX_PHOTOS = 12;
 
 /**
  * How the rug's flat picture is made.
- * flat: cut out of one photo of the whole rug; build: put together from photos of its parts; tile: one close-up repeated
+ * flat: cut out of one photo of the whole rug; view: straightened from a photo of the room, sharpened with the close-ups;
+ * build: put together from photos of its parts; tile: one close-up repeated
  */
-export function pictureKind(mode: string, photos: { tag: string; isCover: boolean }[]): "flat" | "build" | "tile" {
+export type Kind = "flat" | "view" | "build" | "tile";
+export function pictureKind(mode: string, photos: { tag: string; isCover: boolean; corners?: unknown[] | null }[]): Kind {
   const tag = photos.find((p) => p.isCover)?.tag ?? "cover";
   if (mode === "tile") return "tile";
   if (mode === "full" || tag === "cover") return "flat";
+  if (photos.some((p) => p.tag === "angle" && p.corners?.length === 4)) return "view";
   return photos.some((p) => isPart(p.tag)) ? "build" : "flat";
 }
 

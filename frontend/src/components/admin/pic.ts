@@ -1,4 +1,5 @@
 import type { Pic } from "@/lib/compose";
+import type { Jobs } from "./rug.worker";
 
 const cache = new Map<string, Promise<Pic>>();
 
@@ -28,4 +29,25 @@ export function loadPic(url: string): Promise<Pic> {
     if (cache.size > 16) cache.delete(cache.keys().next().value!);
   }
   return p;
+}
+
+let worker: Worker | null = null;
+let last = 0;
+const waiting = new Map<number, { ok: (v: never) => void; no: (e: Error) => void }>();
+
+/** runs one of the slow jobs in the background */
+export function work<K extends keyof Jobs>(name: K, data: Parameters<Jobs[K]>[0]): Promise<ReturnType<Jobs[K]>> {
+  if (!worker) {
+    worker = new Worker(new URL("./rug.worker.ts", import.meta.url));
+    worker.onmessage = (e: MessageEvent<{ id: number; result?: never; error?: string }>) => {
+      const w = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (e.data.error) w?.no(new Error(e.data.error));
+      else w?.ok(e.data.result as never);
+    };
+  }
+  return new Promise((ok, no) => {
+    waiting.set(++last, { ok: ok as (v: never) => void, no });
+    worker!.postMessage({ id: last, name, data });
+  });
 }

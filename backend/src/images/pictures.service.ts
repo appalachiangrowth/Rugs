@@ -3,10 +3,12 @@ import { randomBytes } from "crypto";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { basename, join } from "path";
 import sharp, { type Sharp } from "sharp";
+import { Worker } from "worker_threads";
 import { env } from "../env";
 import type { Point } from "../rugs/rug";
-import { assemble, partSpan, type Part, type PartTag } from "./compose";
+import { isPart, partSpan, type Part, type PartTag } from "./compose";
 import { flatten } from "./flatten";
+import type { Job } from "./straighten";
 import { tile } from "./tile";
 
 export const UPLOAD = { limits: { fileSize: 25 * 1024 * 1024, files: 1 } };
@@ -76,7 +78,7 @@ export class PicturesService {
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }
 
-  /** puts the whole rug together from photos of its centre, field, border and corner */
+  /** makes the whole rug from a photo of the room, or from photos of its centre, field, border and corner */
   async saveBuilt(
     slug: string,
     photos: { url: string; tag: string; corners: Point[] | null; spanFt: number | null }[],
@@ -84,18 +86,39 @@ export class PicturesService {
     lengthFt: number,
   ) {
     const size = rugPictureSize(widthFt, lengthFt);
-    const parts: Part[] = [];
-    for (const p of photos) {
-      const { data, info } = await sharp(this.path(p.url))
-        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+    const read = async (url: string, most: number) => {
+      const { data, info } = await sharp(this.path(url))
+        .resize({ width: most, height: most, fit: "inside", withoutEnlargement: true })
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
-      const pic = { w: info.width, h: info.height, d: new Uint8ClampedArray(data) };
-      parts.push({ pic, tag: p.tag as PartTag, spot: p.corners?.length === 1 ? p.corners[0] : null, spanFt: p.spanFt });
-    }
-    const rug = assemble(parts, size.width, size.height, FRINGE / (1 + 2 * FRINGE), widthFt, lengthFt);
-    const { data } = await this.encode(sharp(Buffer.from(rug.d.buffer), { raw: { ...size, channels: 4 } }), 88);
+      return { w: info.width, h: info.height, d: new Uint8ClampedArray(data) };
+    };
+    const room = photos.find((p) => p.tag === "angle" && p.corners?.length === 4);
+    const parts: Part[] = [];
+    for (const p of photos.filter((p) => isPart(p.tag)))
+      parts.push({
+        pic: await read(p.url, 1600),
+        tag: p.tag as PartTag,
+        spot: p.corners?.length === 1 ? p.corners[0] : null,
+        spanFt: p.spanFt,
+      });
+    const job: Job = {
+      view: room ? { pic: await read(room.url, 2400), quad: room.corners! } : null,
+      parts,
+      W: size.width,
+      H: size.height,
+      inset: FRINGE / (1 + 2 * FRINGE),
+      widthFt,
+      lengthFt,
+    };
+    const rug = await new Promise<Uint8ClampedArray>((ok, no) => {
+      const w = new Worker(join(__dirname, "build.worker.js"), { workerData: job });
+      w.once("message", ok);
+      w.once("error", no);
+      w.once("exit", (code) => code && no(new Error("The rug picture could not be made.")));
+    });
+    const { data } = await this.encode(sharp(Buffer.from(rug.buffer), { raw: { ...size, channels: 4 } }), 88);
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }
 

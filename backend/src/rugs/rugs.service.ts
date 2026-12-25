@@ -2,7 +2,6 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { Prisma } from "@prisma/client";
 import { PicturesService } from "../images/pictures.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isPart } from "../images/compose";
 import { MAX_PHOTOS, PHOTOS, pictureKind, type Point, type Rug, type RugPhoto, toPhoto, toRug } from "./rug";
 import type { FlagsDto, RugDto } from "./rug.dto";
 
@@ -163,18 +162,14 @@ export class RugsService {
         if (kind === "flat") this.checkCorners(cover.corners);
         if (
           kind === "build" ||
+          kind === "view" ||
           !before.cover ||
           this.recipe(before as Rug, before.cover) !== this.recipe({ ...now, photos }, cover)
         ) {
           Object.assign(
             rug,
-            kind === "build"
-              ? await this.pictures.saveBuilt(
-                  rug.slug,
-                  photos.filter((p) => isPart(p.tag)),
-                  dto.widthFt,
-                  dto.lengthFt,
-                )
+            kind === "build" || kind === "view"
+              ? await this.pictures.saveBuilt(rug.slug, photos, dto.widthFt, dto.lengthFt)
               : kind === "tile"
                 ? await this.pictures.saveTiled(rug.slug, cover.url, cover.spanFt, dto.widthFt, dto.lengthFt)
                 : await this.pictures.saveRug(rug.slug, cover.url, cover.corners!, hasFringe, dto.widthFt, dto.lengthFt),

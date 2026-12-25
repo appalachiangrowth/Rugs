@@ -241,7 +241,7 @@ function rugBox(p: Pic) {
 }
 
 /** moves an edge of the box past the fringe: a pale strip of threads that all run away from the rug */
-function pastFringe(p: Pic, box: number[], side: number, sure: number): number {
+export function pastFringe(p: Pic, box: number[], side: number, sure: number): number {
   let s = small(p, 500),
     [l, t, r, b] = box;
   if (side % 2) {
@@ -341,6 +341,20 @@ function middle(p: Pic): Spot & { score: number } {
   return { x, y, score: Math.min(a, b) };
 }
 
+/** how well the photo mirrors around an upright line in its middle, and at best around any other */
+function onlyMiddle(p: Pic) {
+  const s = small(p, 130),
+    r = Math.round(s.w * 0.17),
+    out = { middle: 0, other: 0 };
+  for (let t = r; t <= s.w - r; t++) {
+    const v = mirrored(s, t, r),
+      d = Math.abs(t / s.w - 0.5);
+    if (d < 0.09) out.middle = Math.max(out.middle, v);
+    else if (d > 0.14) out.other = Math.max(out.other, v);
+  }
+  return out;
+}
+
 /** what a photo shows and where the important point is, found from the picture itself */
 export type Look = { tag: PartTag | "cover" | "angle"; spot: Spot | null; score: number; box?: number[] };
 export function look(p: Pic): Look {
@@ -363,9 +377,15 @@ export function look(p: Pic): Look {
     };
   const [v, h] = bands(p),
     m = middle(p);
-  if (m.score < 0.55 && Math.max(v, h) > 0.22 && Math.max(v, h) > 1.8 * Math.min(v, h))
+  const most = Math.max(v, h),
+    least = Math.min(v, h),
+    single = onlyMiddle(v >= h ? p : turn(small(p, 260)));
+  if ((m.score < 0.55 && most > 0.22 && most > 1.8 * least) || (most > 0.29 && least < 0.1 && single.middle < 0.75))
     return { tag: "border", spot: outerSide(p), score: Math.max(v, h) };
-  return { tag: "detail", spot: { x: m.x, y: m.y }, score: m.score };
+  /* a medallion mirrors around the middle only; a field pattern does so in many places */
+  const one = onlyMiddle(p),
+    two = onlyMiddle(turn(small(p, 260)));
+  return { tag: "detail", spot: { x: m.x, y: m.y }, score: m.score + (one.middle - one.other + two.middle - two.other) / 4 };
 }
 
 /** the point for a photo whose kind is already known */
@@ -394,7 +414,7 @@ export function lookAll(list: Look[]): Look[] {
 /* ---------- putting the parts together ---------- */
 
 /** takes out light that falls off to one side, so that repeated copies don't show a grid */
-function evenLight(p: Pic) {
+export function evenLight(p: Pic) {
   const s = small(p, 48);
   let n = 0,
     m = 0,

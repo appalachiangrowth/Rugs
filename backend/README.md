@@ -32,7 +32,7 @@ It runs on http://127.0.0.1:4110. Start the frontend too; visitors and admins on
 
 - `prisma`: tables (`schema.prisma`), their history (`migrations`) and the first content (`seed.ts`)
 - `src/rugs`: the inventory
-- `src/images`: picture uploads. `flatten.ts` cuts a rug out of its photo and straightens it for the 3D showroom; `compose.ts` puts a large rug together from photos of its centre, field, border and corner (the same file is in `frontend/src/lib`)
+- `src/images`: picture uploads. `flatten.ts` cuts a rug out of its photo and straightens it for the 3D showroom; `straighten.ts` finds the rug in a photo of the room and straightens it, and `compose.ts` puts a rug together from close-ups when there is no such photo (both files are also in `frontend/src/lib`; keep them the same)
 - `src/settings`: address, phone, hours, social links
 - `src/messages`: contact form, pick-up requests, jewelry sign-ups
 - `src/auth`: admin sign-in
