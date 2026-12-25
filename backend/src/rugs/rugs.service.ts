@@ -1,25 +1,28 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { IsNull, Not, Repository } from "typeorm";
+import type { Prisma } from "@prisma/client";
 import { PicturesService } from "../images/pictures.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { type Point, type Rug, toRug } from "./rug";
 import type { FlagsDto, RugDto } from "./rug.dto";
-import { Point, Rug } from "./rug.entity";
+
+/** a rug that is being added or changed; a new one has no id and no picture yet */
+type Draft = Partial<Rug> & { slug: string };
 
 @Injectable()
 export class RugsService {
   constructor(
-    @InjectRepository(Rug) private readonly rugs: Repository<Rug>,
+    private readonly db: PrismaService,
     private readonly pictures: PicturesService,
   ) {}
 
-  list() {
-    return this.rugs.find({ order: { position: "ASC", id: "ASC" } });
+  async list() {
+    return (await this.db.rug.findMany({ orderBy: [{ position: "asc" }, { id: "asc" }] })).map(toRug);
   }
 
   async get(id: number) {
-    const rug = await this.rugs.findOneBy({ id });
+    const rug = await this.db.rug.findUnique({ where: { id } });
     if (!rug) throw new NotFoundException("This rug no longer exists.");
-    return rug;
+    return toRug(rug);
   }
 
   private async newSlug(name: string) {
@@ -32,16 +35,16 @@ export class RugsService {
         .slice(0, 100) || "rug";
     for (let n = 1; ; n++) {
       const slug = n === 1 ? base : `${base}-${n}`;
-      if (!(await this.rugs.existsBy({ slug }))) return slug;
+      if (!(await this.db.rug.count({ where: { slug } }))) return slug;
     }
   }
 
   private async nextFeatured() {
-    const last = await this.rugs.findOne({ where: { featuredOrder: Not(IsNull()) }, order: { featuredOrder: "DESC" } });
+    const last = await this.db.rug.findFirst({ where: { featuredOrder: { not: null } }, orderBy: { featuredOrder: "desc" } });
     return (last?.featuredOrder ?? -1) + 1;
   }
 
-  private async setFeatured(rug: Rug, on: boolean) {
+  private async setFeatured(rug: Draft, on: boolean) {
     if (on && !rug.featured) rug.featuredOrder = await this.nextFeatured();
     if (!on) rug.featuredOrder = null;
     rug.featured = on;
@@ -60,16 +63,15 @@ export class RugsService {
 
   async create(dto: RugDto, file?: Buffer) {
     if (!file) throw new BadRequestException("Please choose a photo of the rug.");
-    const first = await this.rugs.findOne({ where: {}, order: { position: "ASC" } });
-    const rug = this.rugs.create({ slug: await this.newSlug(dto.name), position: (first?.position ?? 1) - 1, featured: false });
-    return this.apply(rug, dto, file);
+    const first = await this.db.rug.findFirst({ orderBy: { position: "asc" } });
+    return this.apply({ slug: await this.newSlug(dto.name), position: (first?.position ?? 1) - 1, featured: false }, dto, file);
   }
 
   async update(id: number, dto: RugDto, file?: Buffer) {
     return this.apply(await this.get(id), dto, file);
   }
 
-  private async apply(rug: Rug, dto: RugDto, file?: Buffer) {
+  private async apply(rug: Draft, dto: RugDto, file?: Buffer) {
     const { corners, featured, hasFringe, description, knotDensity, ...fields } = dto;
     const old = { image: rug.imageUrl, original: rug.originalUrl };
     const resized = rug.widthFt !== dto.widthFt || rug.lengthFt !== dto.lengthFt;
@@ -79,6 +81,7 @@ export class RugsService {
     await this.setFeatured(rug, featured);
     Object.assign(rug, fields, { description: description || null, knotDensity: knotDensity || null });
 
+    let saved: Rug;
     const fresh: string[] = [];
     try {
       if (file) {
@@ -91,39 +94,44 @@ export class RugsService {
         rug.hasFringe = hasFringe;
         Object.assign(
           rug,
-          await this.pictures.saveRug(rug.slug, rug.originalUrl, rug.corners, hasFringe, rug.widthFt, rug.lengthFt),
+          await this.pictures.saveRug(rug.slug, rug.originalUrl, rug.corners, hasFringe, dto.widthFt, dto.lengthFt),
         );
-        fresh.push(rug.imageUrl);
+        fresh.push(rug.imageUrl!);
       } else if (resized) {
-        Object.assign(rug, await this.pictures.reshapeRug(rug.slug, rug.imageUrl, rug.widthFt, rug.lengthFt));
-        fresh.push(rug.imageUrl);
+        Object.assign(rug, await this.pictures.reshapeRug(rug.slug, rug.imageUrl!, dto.widthFt, dto.lengthFt));
+        fresh.push(rug.imageUrl!);
       }
-      await this.rugs.save(rug);
+      saved = await this.save(rug);
     } catch (e) {
       for (const url of fresh) await this.pictures.remove(url);
       throw e;
     }
-    if (old.image && old.image !== rug.imageUrl) await this.pictures.remove(old.image);
-    if (old.original && old.original !== rug.originalUrl) await this.pictures.remove(old.original);
-    return rug;
+    if (old.image && old.image !== saved.imageUrl) await this.pictures.remove(old.image);
+    if (old.original && old.original !== saved.originalUrl) await this.pictures.remove(old.original);
+    return saved;
+  }
+
+  private async save({ id, createdAt: _c, updatedAt: _u, ...rug }: Draft) {
+    const data = { ...rug, corners: rug.corners ?? undefined };
+    return toRug(
+      id ? await this.db.rug.update({ where: { id }, data }) : await this.db.rug.create({ data: data as Prisma.RugCreateInput }),
+    );
   }
 
   async flags(id: number, dto: FlagsDto) {
     const rug = await this.get(id);
     if (dto.published !== undefined) rug.published = dto.published;
     if (dto.featured !== undefined) await this.setFeatured(rug, dto.featured);
-    return this.rugs.save(rug);
+    return this.save(rug);
   }
 
   async reorder(ids: number[]) {
-    await this.rugs.manager.transaction(async (m) => {
-      for (let i = 0; i < ids.length; i++) await m.update(Rug, ids[i], { position: i });
-    });
+    await this.db.$transaction(ids.map((id, position) => this.db.rug.updateMany({ where: { id }, data: { position } })));
   }
 
   async remove(id: number) {
     const rug = await this.get(id);
-    await this.rugs.delete(id);
+    await this.db.rug.deleteMany({ where: { id } });
     await this.pictures.remove(rug.imageUrl);
     await this.pictures.remove(rug.originalUrl);
   }

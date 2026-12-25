@@ -1,6 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { InjectRepository } from "@nestjs/typeorm";
 import {
   IsBoolean,
   IsDateString,
@@ -13,9 +12,10 @@ import {
   MaxLength,
   ValidateIf,
 } from "class-validator";
-import { Repository } from "typeorm";
 import { AdminGuard } from "../auth/auth.guard";
-import { Message, MESSAGE_TYPES } from "./message.entity";
+import { PrismaService } from "../prisma/prisma.service";
+
+const MESSAGE_TYPES = ["contact", "pickup", "jewelry"];
 
 class MessageDto {
   @IsIn(MESSAGE_TYPES)
@@ -69,7 +69,7 @@ class DoneDto {
 
 @Controller()
 export class MessagesController {
-  constructor(@InjectRepository(Message) private readonly messages: Repository<Message>) {}
+  constructor(private readonly db: PrismaService) {}
 
   /** the website's forms */
   @Post("messages")
@@ -77,27 +77,37 @@ export class MessagesController {
   @Throttle({ default: { limit: 6, ttl: 60_000 } })
   async send(@Body() dto: MessageDto) {
     /* the same address signing up twice for the jewelry news is one sign-up */
-    if (dto.type === "jewelry" && (await this.messages.existsBy({ type: "jewelry", email: dto.email }))) return;
-    await this.messages.insert({ ...dto, phone: dto.phone || null, message: dto.message || null });
+    if (dto.type === "jewelry" && (await this.db.message.count({ where: { type: "jewelry", email: dto.email } }))) return;
+    const { preferredDate, ...fields } = dto;
+    await this.db.message.create({
+      data: {
+        ...fields,
+        phone: dto.phone || null,
+        message: dto.message || null,
+        preferredDate: preferredDate ? new Date(preferredDate) : null,
+      },
+    });
   }
 
   @Get("admin/messages")
   @UseGuards(AdminGuard)
-  list() {
-    return this.messages.find({ order: { createdAt: "DESC" }, take: 1000 });
+  async list() {
+    const all = await this.db.message.findMany({ orderBy: { createdAt: "desc" }, take: 1000 });
+    /* a day without a time, for example 2026-12-28 */
+    return all.map((m) => ({ ...m, preferredDate: m.preferredDate?.toISOString().slice(0, 10) ?? null }));
   }
 
   @Patch("admin/messages/:id")
   @UseGuards(AdminGuard)
   @HttpCode(204)
   async done(@Param("id", ParseIntPipe) id: number, @Body() dto: DoneDto) {
-    await this.messages.update(id, { done: dto.done });
+    await this.db.message.updateMany({ where: { id }, data: { done: dto.done } });
   }
 
   @Delete("admin/messages/:id")
   @UseGuards(AdminGuard)
   @HttpCode(204)
   async remove(@Param("id", ParseIntPipe) id: number) {
-    await this.messages.delete(id);
+    await this.db.message.deleteMany({ where: { id } });
   }
 }

@@ -12,11 +12,10 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
 import { AdminGuard } from "../auth/auth.guard";
+import { PrismaService } from "../prisma/prisma.service";
 import { PicturesService, UPLOAD } from "./pictures.service";
-import { SiteImage, SLOTS, type Slot } from "./site-image.entity";
+import { SLOTS, type Slot } from "./slots";
 
 const slotPipe = new ParseEnumPipe(Object.fromEntries(SLOTS.map((s) => [s, s])));
 
@@ -24,21 +23,22 @@ const slotPipe = new ParseEnumPipe(Object.fromEntries(SLOTS.map((s) => [s, s])))
 @UseGuards(AdminGuard)
 export class ImagesController {
   constructor(
-    @InjectRepository(SiteImage) private readonly images: Repository<SiteImage>,
+    private readonly db: PrismaService,
     private readonly pictures: PicturesService,
   ) {}
 
   @Get()
   async list() {
-    return Object.fromEntries((await this.images.find()).map((i) => [i.slot, i]));
+    return Object.fromEntries((await this.db.siteImage.findMany()).map((i) => [i.slot, i]));
   }
 
   @Put(":slot")
   @UseInterceptors(FileInterceptor("photo", UPLOAD))
   async replace(@Param("slot", slotPipe) slot: Slot, @UploadedFile() photo?: Express.Multer.File) {
     if (!photo) throw new BadRequestException("Please choose a picture.");
-    const old = await this.images.findOneBy({ slot });
-    const saved = await this.images.save({ slot, ...(await this.pictures.saveHero(slot, photo.buffer)) });
+    const image = await this.pictures.saveHero(slot, photo.buffer);
+    const old = await this.db.siteImage.findUnique({ where: { slot } });
+    const saved = await this.db.siteImage.upsert({ where: { slot }, create: { slot, ...image }, update: image });
     await this.pictures.remove(old?.url);
     return saved;
   }
@@ -47,8 +47,8 @@ export class ImagesController {
   @Delete(":slot")
   @HttpCode(204)
   async reset(@Param("slot", slotPipe) slot: Slot) {
-    const old = await this.images.findOneBy({ slot });
-    await this.images.delete({ slot });
+    const old = await this.db.siteImage.findUnique({ where: { slot } });
+    await this.db.siteImage.deleteMany({ where: { slot } });
     await this.pictures.remove(old?.url);
   }
 }

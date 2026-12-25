@@ -1,10 +1,8 @@
 import { Body, Controller, Get, Put, UseGuards } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
 import { IsNotEmpty, IsString, IsUrl, Matches, MaxLength, ValidateIf } from "class-validator";
-import { Repository } from "typeorm";
 import { AdminGuard } from "../auth/auth.guard";
 import { Clean } from "../common/clean";
-import { SiteSettings } from "./settings.entity";
+import { PrismaService } from "../prisma/prisma.service";
 
 const link = { protocols: ["https", "http"], require_protocol: true };
 
@@ -39,16 +37,15 @@ class SettingsDto {
 @Controller("admin/settings")
 @UseGuards(AdminGuard)
 export class SettingsController {
-  constructor(@InjectRepository(SiteSettings) private readonly settings: Repository<SiteSettings>) {}
+  constructor(private readonly db: PrismaService) {}
 
   @Get()
   get() {
-    return this.settings.findOneByOrFail({ id: 1 });
+    return this.db.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
   }
 
   @Put()
-  async save(@Body() dto: SettingsDto) {
-    await this.settings.save({ id: 1, ...dto });
-    return this.get();
+  save(@Body() dto: SettingsDto) {
+    return this.db.siteSettings.upsert({ where: { id: 1 }, create: { id: 1, ...dto }, update: { ...dto } });
   }
 }

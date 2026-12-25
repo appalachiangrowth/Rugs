@@ -4,7 +4,7 @@ import { mkdir, rm, writeFile } from "fs/promises";
 import { basename, join } from "path";
 import sharp, { type Sharp } from "sharp";
 import { env } from "../env";
-import type { Point } from "../rugs/rug.entity";
+import type { Point } from "../rugs/rug";
 import { flatten } from "./flatten";
 
 export const UPLOAD = { limits: { fileSize: 25 * 1024 * 1024, files: 1 } };

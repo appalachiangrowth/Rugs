@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(200)
+  /// scrypt hash, never the password itself
+  passwordHash String   @db.VarChar(200)
+  /// goes up when the password changes, which signs out every other device
+  tokenVersion Int      @default(1)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("admin_users")
+}
+
+model Rug {
+  id            Int      @id @default(autoincrement())
+  /// the rug's web address: /our-rugs/<slug>
+  slug          String   @unique @db.VarChar(120)
+  name          String   @db.VarChar(120)
+  collection    String   @db.VarChar(40)
+  /// real size in feet: the 3D showroom and the room views are drawn from it
+  widthFt       Decimal  @db.Decimal(5, 2)
+  lengthFt      Decimal  @db.Decimal(5, 2)
+  pattern       String   @default("persian") @db.VarChar(20)
+  origin        String   @db.VarChar(120)
+  material      String   @db.VarChar(160)
+  availability  String   @default("Available") @db.VarChar(80)
+  description   String?
+  knotDensity   String?  @db.VarChar(120)
+  /// the flat picture used everywhere on the site: cut to the rug's edges, in the exact shape of its size
+  imageUrl      String   @db.VarChar(200)
+  imageWidth    Int
+  imageHeight   Int
+  /// the photo as it was uploaded, kept so the cut can be adjusted later
+  originalUrl   String?  @db.VarChar(200)
+  /// the rug's corners in that photo (0 to 1): top left, top right, bottom right, bottom left
+  corners       Json?
+  /// true when the corners were set at the ends of the fringe
+  hasFringe     Boolean  @default(true)
+  /// an illustration instead of a photo of the real rug
+  samplePicture Boolean  @default(false)
+  featured      Boolean  @default(false)
+  featuredOrder Int?
+  position      Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([position])
+  @@map("rugs")
+}
+
+/// contact details shown on the website (always one row, id 1)
+model SiteSettings {
+  id           Int      @id
+  addressLine1 String   @default("2214 Unit 1, 2 & 3 Electric Rd") @db.VarChar(160)
+  addressLine2 String   @default("Roanoke, VA 24018") @db.VarChar(160)
+  streetShort  String   @default("Electric Rd") @db.VarChar(80)
+  city         String   @default("Roanoke") @db.VarChar(80)
+  state        String   @default("Virginia") @db.VarChar(80)
+  /// what the "Get directions" buttons search for in Google Maps
+  mapsQuery    String   @default("2214 Electric Rd, Roanoke, VA 24018") @db.VarChar(240)
+  phone        String   @default("(540) 685‑4360") @db.VarChar(40)
+  hours        String   @default("Mon – Sat: 10 AM – 6 PM") @db.VarChar(120)
+  facebookUrl  String   @default("") @db.VarChar(240)
+  instagramUrl String   @default("") @db.VarChar(240)
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
+
+/// hero pictures replaced in the admin panel; without a row the website shows its own picture
+model SiteImage {
+  slot      String   @id @db.VarChar(40)
+  url       String   @db.VarChar(200)
+  width     Int
+  height    Int
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("site_images")
+}
+
+/// everything sent through the website's forms
+model Message {
+  id            Int       @id @default(autoincrement())
+  /// contact, pickup or jewelry
+  type          String    @db.VarChar(20)
+  name          String?   @db.VarChar(120)
+  email         String?   @db.VarChar(200)
+  phone         String?   @db.VarChar(40)
+  address       String?   @db.VarChar(240)
+  service       String?   @db.VarChar(80)
+  preferredDate DateTime? @db.Date
+  preferredTime String?   @db.VarChar(20)
+  message       String?
+  done          Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@map("messages")
+}

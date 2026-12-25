@@ -1,12 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Throttle } from "@nestjs/throttler";
-import { InjectRepository } from "@nestjs/typeorm";
+import type { AdminUser } from "@prisma/client";
 import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
 import type { Response } from "express";
-import { Repository } from "typeorm";
 import { env } from "../env";
-import { AdminUser } from "./admin-user.entity";
+import { PrismaService } from "../prisma/prisma.service";
 import { AdminGuard, COOKIE, type AdminRequest } from "./auth.guard";
 import { checkPassword, hashPassword } from "./password";
 
@@ -38,7 +37,7 @@ const NOBODY = hashPassword("nobody");
 export class AuthController {
   constructor(
     private readonly jwt: JwtService,
-    @InjectRepository(AdminUser) private readonly users: Repository<AdminUser>,
+    private readonly db: PrismaService,
   ) {}
 
   private async signIn(res: Response, user: AdminUser) {
@@ -57,7 +56,7 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const user = await this.users.findOneBy({ email: dto.email.toLowerCase() });
+    const user = await this.db.adminUser.findUnique({ where: { email: dto.email.toLowerCase() } });
     const ok = await checkPassword(dto.password, user?.passwordHash ?? (await NOBODY));
     if (!user || !ok) throw new UnauthorizedException("The email or password is not right.");
     return this.signIn(res, user);
@@ -80,12 +79,12 @@ export class AuthController {
   @UseGuards(AdminGuard)
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   async password(@Req() req: AdminRequest, @Body() dto: PasswordDto, @Res({ passthrough: true }) res: Response) {
-    const user = req.admin;
-    if (!(await checkPassword(dto.current, user.passwordHash)))
+    if (!(await checkPassword(dto.current, req.admin.passwordHash)))
       throw new UnauthorizedException("The current password is not right.");
-    user.passwordHash = await hashPassword(dto.next);
-    user.tokenVersion++;
-    await this.users.save(user);
+    const user = await this.db.adminUser.update({
+      where: { id: req.admin.id },
+      data: { passwordHash: await hashPassword(dto.next), tokenVersion: { increment: 1 } },
+    });
     return this.signIn(res, user);
   }
 }

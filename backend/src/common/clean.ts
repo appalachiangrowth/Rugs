@@ -5,7 +5,8 @@ export const cleanText = (v: unknown) =>
   typeof v === "string"
     ? v
         .replace(/[<>]/g, "")
-        .replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”')
+        .replace(/(^|[\s(])"/g, "$1“")
+        .replace(/"/g, "”")
         .replace(/[ \t]+/g, " ")
         .trim()
     : v;

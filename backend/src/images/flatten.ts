@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import type { Point } from "../rugs/rug.entity";
+import type { Point } from "../rugs/rug";
 
 /** 3x3 matrix that maps the unit square onto four points (top left, top right, bottom right, bottom left) */
 export function squareToQuad([a, b, c, d]: Point[]) {

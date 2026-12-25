@@ -1,9 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { InjectRepository } from "@nestjs/typeorm";
+import type { AdminUser } from "@prisma/client";
 import type { Request } from "express";
-import { Repository } from "typeorm";
-import { AdminUser } from "./admin-user.entity";
+import { PrismaService } from "../prisma/prisma.service";
 
 export const COOKIE = "trg_admin";
 export type AdminRequest = Request & { admin: AdminUser };
@@ -13,14 +12,14 @@ export type AdminRequest = Request & { admin: AdminUser };
 export class AdminGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
-    @InjectRepository(AdminUser) private readonly users: Repository<AdminUser>,
+    private readonly db: PrismaService,
   ) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<AdminRequest>();
     try {
       const { sub, v } = await this.jwt.verifyAsync(req.cookies?.[COOKIE]);
-      const user = await this.users.findOneBy({ id: sub });
+      const user = await this.db.adminUser.findUnique({ where: { id: sub } });
       if (!user || user.tokenVersion !== v) throw new Error();
       req.admin = user;
       return true;

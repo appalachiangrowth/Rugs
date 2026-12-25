@@ -1,73 +1,79 @@
 # Tribal Rugs Gallery: backend
 
-NestJS + PostgreSQL. It keeps the rugs, hero pictures, contact details, form messages and the admin sign-in.
+NestJS + Prisma + PostgreSQL. It keeps the rugs, hero pictures, contact details, form messages and the admin sign-in.
 
-## First time
+## On your own computer
 
-1. Install Node.js 20.9 or newer (22 is best) and PostgreSQL.
+Needs Node.js 22.12 or newer (or 20.19+) and PostgreSQL with an empty database called `tribal_rugs`.
+
+1. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 2. In this folder:
 
 ```
 npm install
-npm run setup
-```
-
-`setup` asks for your PostgreSQL password, makes the database and its tables, puts in the 30 rugs, and asks you to choose the email and password for the admin panel.
-
-## Every day
-
-```
+npx prisma migrate deploy
+npx prisma db seed
 npm run dev
 ```
 
-It runs on http://localhost:4000. Start the frontend too; visitors and admins only ever use the frontend's address.
+It runs on http://127.0.0.1:4110. Start the frontend too; visitors and admins only ever use the frontend's address, http://localhost:3110.
 
-## Good to know
+## Commands
 
 | | |
 |---|---|
-| New admin, or a forgotten password | `npm run admin` |
-| Uploaded pictures | `uploads/` (back this up together with the database) |
-| Settings | `.env` (never share it or put it on GitHub) |
-| After changing an entity | `npm run migration:generate -- src/database/migrations/Name` |
+| `npm run build` | `prisma generate`, then builds `dist/main.js` |
+| `npx prisma migrate deploy` | brings the tables up to date |
+| `npx prisma db seed` | first content and admin. Safe to repeat: it never overwrites or brings back anything |
+| `npm run admin:reset` | forgotten password: gives `ADMIN_EMAIL` the password in `ADMIN_PASSWORD` |
+| `npm run db:migrate -- --name what-changed` | after editing `prisma/schema.prisma`, on your own computer only |
 
 ## Folders
 
+- `prisma`: tables (`schema.prisma`), their history (`migrations`) and the first content (`seed.ts`)
 - `src/rugs`: the inventory
 - `src/images`: picture uploads. `flatten.ts` cuts a rug out of its photo and straightens it for the 3D showroom
 - `src/settings`: address, phone, hours, social links
 - `src/messages`: contact form, pick-up requests, jewelry sign-ups
 - `src/auth`: admin sign-in
 - `src/site`: the one answer the public website reads
-- `src/database`: connection, table changes, first content
 - `seed`: the 30 rugs the website started with
+- `uploads`: pictures added in the admin panel (not on GitHub, so back it up together with the database)
 
-## Going live (Ubuntu, Nginx, PM2)
+## Live server (Ubuntu, Nginx, PM2)
 
-One domain: Nginx sends `/api/` and `/uploads/` to this backend and everything else to the frontend.
+First time, with `backend/.env` and `frontend/.env` in place:
 
 ```
-sudo -u postgres createuser -P rugs_app
-sudo -u postgres createdb -O rugs_app tribal_rugs
-
 cd backend
 npm ci --include=dev
-npm run setup          # website address: https://..., backend port: 4110
+npx prisma migrate deploy
+npx prisma db seed
 npm run build
 pm2 start dist/main.js --name rugs-backend --cwd "$PWD"
 
 cd ../frontend
-echo "BACKEND_URL=http://127.0.0.1:4110" > .env
 npm ci --include=dev
 npm run build
 pm2 start node_modules/next/dist/bin/next --name rugs-frontend --cwd "$PWD" -- start -H 127.0.0.1 -p 3110
 pm2 save
 ```
 
+Each update:
+
+```
+git pull
+(cd backend && npm ci --include=dev && npx prisma migrate deploy && npm run build)
+(cd frontend && npm ci --include=dev && npm run build)
+pm2 restart rugs-backend rugs-frontend
+```
+
+Nginx, one domain:
+
 ```nginx
 server {
     listen 80;
-    server_name rugs.example.com;
+    server_name rugs.appalachiangrowthsolutions.com;
     client_max_body_size 30m;   # photos up to 25 MB
 
     proxy_http_version 1.1;
@@ -82,8 +88,4 @@ server {
 }
 ```
 
-No slash after the port in `proxy_pass`: the backend expects the full path, `/api` included.
-
-- Table changes run by themselves each time the backend starts.
-- Run one copy of the backend (PM2 fork mode, not cluster).
-- Back up the database and the `uploads` folder. Neither is on GitHub.
+No slash after the port in `proxy_pass`: the backend expects the full path, `/api` included. Run the backend as one PM2 process (fork mode, not cluster).

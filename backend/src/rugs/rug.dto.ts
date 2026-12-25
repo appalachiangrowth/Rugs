@@ -15,7 +15,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { Clean, ToBool, ToNumber } from "../common/clean";
-import { COLLECTIONS, PATTERNS } from "./rug.entity";
+import { COLLECTIONS, PATTERNS } from "./rug";
 
 export class PointDto {
   @IsNumber()

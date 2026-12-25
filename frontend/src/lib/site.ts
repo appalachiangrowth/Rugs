@@ -2,7 +2,7 @@ import { cache } from "react";
 import { DEFAULT_IMAGES } from "./images";
 import type { ImageSlot, Settings, SiteData, SiteImage } from "./types";
 
-const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:4000";
+const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:4110";
 
 /* Everything the admin panel can change. Read fresh on every visit, so a change shows straight away. */
 export const getSite = cache(async (): Promise<SiteData> => {

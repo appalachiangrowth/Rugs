@@ -1,28 +1,22 @@
 import { Controller, Get } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
-import { SiteImage } from "../images/site-image.entity";
-import { Rug } from "../rugs/rug.entity";
-import { SiteSettings } from "../settings/settings.entity";
+import { PrismaService } from "../prisma/prisma.service";
+import { toRug } from "../rugs/rug";
 
 /** everything the public website needs, in one answer */
 @Controller("site")
 @SkipThrottle()
 export class SiteController {
-  constructor(
-    @InjectRepository(Rug) private readonly rugs: Repository<Rug>,
-    @InjectRepository(SiteImage) private readonly images: Repository<SiteImage>,
-    @InjectRepository(SiteSettings) private readonly settings: Repository<SiteSettings>,
-  ) {}
+  constructor(private readonly db: PrismaService) {}
 
   @Get()
   async site() {
-    const [rugs, images, settings] = await Promise.all([
-      this.rugs.find({ where: { published: true }, order: { position: "ASC", id: "ASC" } }),
-      this.images.find(),
-      this.settings.findOneByOrFail({ id: 1 }),
+    const [rows, images, settings] = await Promise.all([
+      this.db.rug.findMany({ where: { published: true }, orderBy: [{ position: "asc" }, { id: "asc" }] }),
+      this.db.siteImage.findMany(),
+      this.db.siteSettings.findUniqueOrThrow({ where: { id: 1 } }),
     ]);
+    const rugs = rows.map(toRug);
     const { id: _id, updatedAt: _at, ...contact } = settings;
     return {
       settings: contact,
