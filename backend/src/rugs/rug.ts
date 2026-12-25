@@ -1,3 +1,4 @@
+import { isPart } from "../images/compose";
 import type { Rug as RugRow, RugPhoto as PhotoRow } from "@prisma/client";
 
 export const COLLECTIONS = ["New Arrivals", "Wool", "Silk", "Tribal", "Runners"] as const;
@@ -19,16 +20,21 @@ export const UNITS = { ft: 1, in: 1 / 12, cm: 1 / 30.48, m: 1 / 0.3048 } as cons
 export type Unit = keyof typeof UNITS;
 export const METRES = 0.3048;
 
-export const TAGS = ["cover", "detail", "border", "angle", "room"] as const;
+export const TAGS = ["cover", "centre", "detail", "border", "corner", "angle", "room"] as const;
 export type Tag = (typeof TAGS)[number];
 export const REPEAT_MODES = ["auto", "full", "tile"] as const;
 export const MAX_PHOTOS = 12;
 
-/** feet of rug a close-up usually shows from side to side, when the admin has not said */
-export const usualSpan = (tag: string) => (tag === "detail" ? 2 : 3);
-/** a close-up is repeated over the rug's real size, a photo of the whole rug is cut out at its corners */
-export const isTiled = (mode: string, tag: string) =>
-  mode === "tile" || (mode === "auto" && (tag === "detail" || tag === "border"));
+/**
+ * How the rug's flat picture is made.
+ * flat: cut out of one photo of the whole rug; build: put together from photos of its parts; tile: one close-up repeated
+ */
+export function pictureKind(mode: string, photos: { tag: string; isCover: boolean }[]): "flat" | "build" | "tile" {
+  const tag = photos.find((p) => p.isCover)?.tag ?? "cover";
+  if (mode === "tile") return "tile";
+  if (mode === "full" || tag === "cover") return "flat";
+  return photos.some((p) => isPart(p.tag)) ? "build" : "flat";
+}
 
 export type Point = { x: number; y: number };
 export type RugPhoto = Omit<PhotoRow, "spanFt" | "corners"> & { spanFt: number | null; corners: Point[] | null };

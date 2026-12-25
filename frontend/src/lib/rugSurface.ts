@@ -1,6 +1,8 @@
 /* Turns any photo of a rug into a picture in the exact shape of the rug's real size.
    Used by the 3D showroom, the room views and the admin preview. The backend makes the saved picture the same way
-   (backend/src/images/flatten.ts and tile.ts). */
+   (backend/src/images/flatten.ts, compose.ts and tile.ts). */
+
+import { isPart } from "./compose";
 
 /** the rug's length plus 4.5% fringe at each end; the 3D views count on it */
 export const FRINGE = 0.045;
@@ -10,18 +12,27 @@ export const rugShape = (w: number, l: number) => w / (l * (1 + 2 * FRINGE));
 
 export const TAGS = {
   cover: "Whole rug",
-  detail: "Close‑up / weave",
-  border: "Border or corner",
+  centre: "Centre of the rug",
+  detail: "Field pattern / weave",
+  border: "Side border",
+  corner: "Corner",
   angle: "At an angle",
   room: "In a room",
 } as const;
 export type Tag = keyof typeof TAGS;
+/** the field pattern is the only part that can be shown over the whole rug on its own */
+export const isPatch = (tag: string) => tag === "detail";
 
-/** feet of rug a close-up usually shows from side to side, when the admin has not said */
-export const usualSpan = (tag: string) => (tag === "detail" ? 2 : 3);
-export const isPatch = (tag: string) => tag === "detail" || tag === "border";
-/** a close-up is repeated over the rug, a photo of the whole rug is cut out at its corners */
-export const isTiled = (mode: string, tag: string) => mode === "tile" || (mode === "auto" && isPatch(tag));
+/**
+ * How the rug's flat picture is made (the same rule as in backend/src/rugs/rug.ts).
+ * flat: cut out of one photo of the whole rug; build: put together from photos of its parts; tile: one close-up repeated
+ */
+export function pictureKind(mode: string, photos: { tag: string; isCover: boolean }[]): "flat" | "build" | "tile" {
+  const tag = photos.find((p) => p.isCover)?.tag ?? "cover";
+  if (mode === "tile") return "tile";
+  if (mode === "full" || tag === "cover") return "flat";
+  return photos.some((p) => isPart(p.tag)) ? "build" : "flat";
+}
 
 /** how often a close-up fits on the rug, from the rug's real size and the part of it that the photo shows */
 export function repeats(widthFt: number, lengthFt: number, spanFt: number, photoAspect: number) {

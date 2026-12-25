@@ -2,7 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { Prisma } from "@prisma/client";
 import { PicturesService } from "../images/pictures.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isTiled, MAX_PHOTOS, PHOTOS, type Point, type Rug, type RugPhoto, toPhoto, toRug, usualSpan } from "./rug";
+import { isPart } from "../images/compose";
+import { MAX_PHOTOS, PHOTOS, pictureKind, type Point, type Rug, type RugPhoto, toPhoto, toRug } from "./rug";
 import type { FlagsDto, RugDto } from "./rug.dto";
 
 /** a rug that is being added or changed; a new one has no id and no picture yet */
@@ -50,7 +51,8 @@ export class RugsService {
     rug.featured = on;
   }
 
-  private checkCorners(c: Point[]) {
+  private checkCorners(c: Point[] | null) {
+    if (c?.length !== 4) throw new BadRequestException("Please mark the four corners of the rug on the main photo.");
     /* the four corners must go round the rug without crossing */
     const turns = c.map((p, i) => {
       const q = c[(i + 1) % 4],
@@ -127,14 +129,14 @@ export class RugsService {
   }
 
   /** everything the flat picture depends on; the same text means the picture can stay */
-  private recipe(rug: Pick<Rug, "widthFt" | "lengthFt" | "hasFringe" | "repeatMode">, cover: RugPhoto) {
-    const tiled = isTiled(rug.repeatMode, cover.tag);
+  private recipe(rug: Pick<Rug, "widthFt" | "lengthFt" | "hasFringe" | "repeatMode" | "photos">, cover: RugPhoto) {
+    const kind = pictureKind(rug.repeatMode, rug.photos);
     return JSON.stringify([
       cover.url,
       rug.widthFt,
       rug.lengthFt,
-      tiled,
-      tiled ? (cover.spanFt ?? usualSpan(cover.tag)) : [rug.hasFringe, cover.corners?.map((c) => [c.x, c.y])],
+      kind,
+      kind === "tile" ? cover.spanFt : [rug.hasFringe, cover.corners?.map((c) => [c.x, c.y])],
     ]);
   }
 
@@ -157,27 +159,34 @@ export class RugsService {
     let fresh: string | undefined;
     try {
       if (cover) {
-        const tiled = isTiled(now.repeatMode, cover.tag);
-        if (!tiled) {
-          if (!cover.corners) throw new BadRequestException("Please mark the four corners of the rug on the main photo.");
-          this.checkCorners(cover.corners);
-        }
-        if (!before.cover || this.recipe(before as Rug, before.cover) !== this.recipe(now, cover)) {
+        const kind = pictureKind(now.repeatMode, photos);
+        if (kind === "flat") this.checkCorners(cover.corners);
+        if (
+          kind === "build" ||
+          !before.cover ||
+          this.recipe(before as Rug, before.cover) !== this.recipe({ ...now, photos }, cover)
+        ) {
           Object.assign(
             rug,
-            tiled
-              ? await this.pictures.saveTiled(
+            kind === "build"
+              ? await this.pictures.saveBuilt(
                   rug.slug,
-                  cover.url,
-                  cover.spanFt ?? usualSpan(cover.tag),
+                  photos.filter((p) => isPart(p.tag)),
                   dto.widthFt,
                   dto.lengthFt,
                 )
-              : await this.pictures.saveRug(rug.slug, cover.url, cover.corners!, hasFringe, dto.widthFt, dto.lengthFt),
+              : kind === "tile"
+                ? await this.pictures.saveTiled(rug.slug, cover.url, cover.spanFt, dto.widthFt, dto.lengthFt)
+                : await this.pictures.saveRug(rug.slug, cover.url, cover.corners!, hasFringe, dto.widthFt, dto.lengthFt),
           );
           fresh = rug.imageUrl;
         }
-        Object.assign(rug, { tiledPicture: tiled, samplePicture: false, originalUrl: cover.url, corners: cover.corners });
+        Object.assign(rug, {
+          tiledPicture: kind !== "flat",
+          samplePicture: false,
+          originalUrl: cover.url,
+          corners: cover.corners,
+        });
       } else if (before.widthFt !== dto.widthFt || before.lengthFt !== dto.lengthFt) {
         Object.assign(rug, await this.pictures.reshapeRug(rug.slug, rug.imageUrl!, dto.widthFt, dto.lengthFt));
         fresh = rug.imageUrl;

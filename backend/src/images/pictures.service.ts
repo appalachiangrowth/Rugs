@@ -5,6 +5,7 @@ import { basename, join } from "path";
 import sharp, { type Sharp } from "sharp";
 import { env } from "../env";
 import type { Point } from "../rugs/rug";
+import { assemble, partSpan, type Part, type PartTag } from "./compose";
 import { flatten } from "./flatten";
 import { tile } from "./tile";
 
@@ -15,8 +16,9 @@ export const FRINGE = 0.045;
 const RUG_HEIGHT = 1560;
 
 export function rugPictureSize(widthFt: number, lengthFt: number) {
-  const height = RUG_HEIGHT;
-  return { width: Math.max(40, Math.round((height * widthFt) / (lengthFt * (1 + 2 * FRINGE)))), height };
+  const shape = widthFt / (lengthFt * (1 + 2 * FRINGE)),
+    height = Math.round(Math.min(RUG_HEIGHT, 3200 / shape));
+  return { width: Math.max(40, Math.round(height * shape)), height };
 }
 
 @Injectable()
@@ -74,9 +76,34 @@ export class PicturesService {
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }
 
-  /** only close-ups: repeats the photo over the rug at its real scale */
-  async saveTiled(slug: string, original: string, spanFt: number, widthFt: number, lengthFt: number) {
+  /** puts the whole rug together from photos of its centre, field, border and corner */
+  async saveBuilt(
+    slug: string,
+    photos: { url: string; tag: string; corners: Point[] | null; spanFt: number | null }[],
+    widthFt: number,
+    lengthFt: number,
+  ) {
     const size = rugPictureSize(widthFt, lengthFt);
+    const parts: Part[] = [];
+    for (const p of photos) {
+      const { data, info } = await sharp(this.path(p.url))
+        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const pic = { w: info.width, h: info.height, d: new Uint8ClampedArray(data) };
+      parts.push({ pic, tag: p.tag as PartTag, spot: p.corners?.length === 1 ? p.corners[0] : null, spanFt: p.spanFt });
+    }
+    const rug = assemble(parts, size.width, size.height, FRINGE / (1 + 2 * FRINGE), widthFt, lengthFt);
+    const { data } = await this.encode(sharp(Buffer.from(rug.d.buffer), { raw: { ...size, channels: 4 } }), 88);
+    return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
+  }
+
+  /** repeats one close-up over the rug at its real scale */
+  async saveTiled(slug: string, original: string, span: number | null, widthFt: number, lengthFt: number) {
+    const size = rugPictureSize(widthFt, lengthFt);
+    const meta = await sharp(this.path(original)).metadata();
+    const spanFt = span ?? partSpan(meta.width!, meta.height!);
     const flat = await tile(this.path(original), size.width, size.height, FRINGE / (1 + 2 * FRINGE), widthFt, spanFt);
     const { data } = await this.encode(sharp(flat, { raw: { ...size, channels: 4 } }), 88);
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };

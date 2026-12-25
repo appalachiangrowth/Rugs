@@ -788,3 +788,33 @@ iframe {
 .shots li .tools .plain {
   padding: 6px;
 }
+
+.adjust {
+  margin-top: 16px;
+}
+.adjust summary {
+  cursor: pointer;
+  color: var(--red);
+  font-weight: 500;
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.parts p {
+  margin: 4px 0 8px;
+}
+.parts label {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.parts input {
+  border: 1px solid #cdb898;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 15px;
+}

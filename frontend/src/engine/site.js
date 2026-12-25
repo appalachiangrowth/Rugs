@@ -2,7 +2,8 @@
 /* Runs the public website: menu, rug list, rug pages, 3D showroom, "See it in your room", forms.
    Started once by components/site/SiteEngine.tsx, after the flying carpet entrance. */
 import { IMG, ROOMIMG, CTHUMB, CROOM } from "./rooms";
-import { isPatch, surface, TAGS, usualSpan } from "../lib/rugSurface";
+import { partSpan } from "../lib/compose";
+import { isPatch, surface, TAGS } from "../lib/rugSurface";
 
 export function startSite(data) {
   /* Small progressive path tracer (WebGL2). Scene = list of primitives + materials + one window.
@@ -1437,15 +1438,15 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     return out;
   }
   const SHOTN = ["Whole rug", "Centre detail", "Corner & border", "Fringe & finish"];
-  const TILED = "The full view of this rug is made from close‑up photos, at its real size. The photos show the actual rug.";
+  const TILED = "The full view is put together from photos of parts of this rug, at its real size. The other photos show the rug itself.";
   /* what the gallery on a rug's page shows: its own photos, or details cut from the picture when there is only one */
   function gallery(r) {
     if (r.photos.length < 2 && !r.tiled) return null;
-    const whole = { src: r.img, small: r.img, name: r.tiled ? "Size preview" : "Whole rug" },
+    const whole = { src: r.img, small: r.img, name: r.tiled ? "Full view" : "Whole rug" },
       own = r.photos
         .filter((p) => r.tiled || !p.isCover)
         .map((p) => ({ src: p.url, small: p.thumbUrl, name: HTM(p.caption || TAGS[p.tag] || "Photo"), photo: 1 }));
-    return r.tiled ? own.concat(whole) : [whole].concat(own);
+    return [whole].concat(own);
   }
   function openRugPage(i, instant) {
     RPI = i;
@@ -3036,10 +3037,10 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   const GROUPS = [
     ["cover", "Cover", (p) => p.isCover],
     ["patch", "Patch / Weave", (p) => isPatch(p.tag)],
-    ["angle", "Angles", (p) => !p.isCover && !isPatch(p.tag)],
+    ["angle", "Angles", (p) => !p.isCover && (p.tag === "angle" || p.tag === "room")],
   ];
   const groupOf = (r, k) => r.photos.filter((p) => !BROKEN.has(p.url) && GROUPS.find((g) => g[0] === k)[2](p));
-  const viewing = (i) => VW.i === i && !!RUGS[i].photos.length && (VW.group !== "cover" || VW.fit === "full");
+  const viewing = (i) => VW.i === i && !!RUGS[i].photos.length && (VW.group !== "cover" || (VW.fit === "full" && !RUGS[i].tiled));
   function startView(i) {
     if (VW.i !== i) Object.assign(VW, { i, group: "cover", n: 0, fit: "auto" });
   }
@@ -3072,7 +3073,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
           im,
           { widthFt: r.w, lengthFt: r.l },
           full ? "full" : isPatch(p.tag) ? "tile" : "fill",
-          p.spanFt || usualSpan(p.tag),
+          p.spanFt || partSpan(im.naturalWidth, im.naturalHeight),
           LOW ? 1000 : 1500,
         );
       } catch (e) {
@@ -3106,7 +3107,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
             "</button>"
           );
         }).join("") +
-        '</div><div><button data-vf="auto" aria-pressed="' +
+        (VW.group === "cover" && r.tiled ? "</div><div hidden>" : "</div><div>") +
+        '<button data-vf="auto" aria-pressed="' +
         (VW.fit === "auto") +
         '">Auto‑Fit Dimensions</button><button data-vf="full" aria-pressed="' +
         (VW.fit === "full") +

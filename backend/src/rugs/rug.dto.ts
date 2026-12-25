@@ -80,7 +80,7 @@ export class PhotoDto {
 
   @IsOptional()
   @Type(() => PointDto)
-  @ArrayMinSize(4)
+  @ArrayMinSize(1)
   @ArrayMaxSize(4)
   @ValidateNested({ each: true })
   corners?: PointDto[] | null;

@@ -47,7 +47,7 @@ model Rug {
   hasFringe     Boolean  @default(true)
   /// an illustration instead of a photo of the real rug
   samplePicture Boolean  @default(false)
-  /// how the main photo becomes the flat picture: auto (from its tag), full (cut out at the corners) or tile (repeated)
+  /// how the flat picture is made: auto (from what the photos show), full (cut out at the corners) or tile (main photo repeated)
   repeatMode    String   @default("auto") @db.VarChar(8)
   /// true when the flat picture was made by repeating a close-up
   tiledPicture  Boolean  @default(false)
@@ -76,7 +76,7 @@ model RugPhoto {
   isCover   Boolean  @default(false)
   /// how many feet of rug the photo shows from left to right; empty = a usual value for its tag
   spanFt    Decimal? @db.Decimal(6, 3)
-  /// the rug's corners in the photo (0 to 1): top left, top right, bottom right, bottom left
+  /// points in the photo (0 to 1): the rug's four corners, or one point for a part (its corner, outer edge or middle)
   corners   Json?
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   rug       Rug?     @relation(fields: [rugId], references: [id], onDelete: Cascade)

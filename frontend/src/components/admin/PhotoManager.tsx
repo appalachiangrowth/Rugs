@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { isPatch, TAGS, usualSpan, type Tag } from "@/lib/rugSurface";
-import type { Point, Unit } from "@/lib/types";
-import { fromFeet } from "./units";
+import type { Look } from "@/lib/compose";
+import { TAGS, type Tag } from "@/lib/rugSurface";
+import type { Point } from "@/lib/types";
 
 export type Shot = {
   key: string;
@@ -16,7 +16,10 @@ export type Shot = {
   isCover: boolean;
   /** how much of the rug the photo shows from side to side, as typed, in the unit of the form */
   span: string;
+  /** the four corners of a whole rug, or the one point of a part */
   corners: Point[] | null;
+  /** what the photo seems to show; gone once the admin has chosen */
+  seen?: Look;
   error?: string;
 };
 
@@ -24,15 +27,15 @@ export const MAX_PHOTOS = 12;
 
 type Props = {
   shots: Shot[];
-  unit: Unit;
   /** the whole list again, after any change */
   onChange: (change: (shots: Shot[]) => Shot[]) => void;
+  onTag: (key: string, tag: Tag) => void;
   onFiles: (files: File[]) => void;
   onRetry: (key: string) => void;
 };
 
 /* The rug's photos: add many at once, drag or use the arrows to sort, choose the main one, say what each one shows */
-export default function PhotoManager({ shots, unit, onChange, onFiles, onRetry }: Props) {
+export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry }: Props) {
   const pick = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -115,7 +118,7 @@ export default function PhotoManager({ shots, unit, onChange, onFiles, onRetry }
               )}
               <label>
                 This photo shows
-                <select value={s.tag} onChange={(e) => edit(s.key, { tag: e.target.value as Tag })}>
+                <select value={s.tag} onChange={(e) => onTag(s.key, e.target.value as Tag)}>
                   {Object.entries(TAGS).map(([k, name]) => (
                     <option key={k} value={k}>
                       {name}
@@ -123,19 +126,6 @@ export default function PhotoManager({ shots, unit, onChange, onFiles, onRetry }
                   ))}
                 </select>
               </label>
-              {isPatch(s.tag) && (
-                <label>
-                  Rug visible from left to right ({unit})
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={s.span}
-                    placeholder={`about ${fromFeet(usualSpan(s.tag), unit)}`}
-                    onChange={(e) => edit(s.key, { span: e.target.value })}
-                  />
-                </label>
-              )}
               <label>
                 Label (optional)
                 <input

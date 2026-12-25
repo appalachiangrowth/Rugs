@@ -13,7 +13,7 @@ type Props = {
   onBroken: () => void;
 };
 
-/* The photo with four points to drag onto the rug's corners. A magnifier helps with exact placing. */
+/* The photo with four points to drag onto the rug's corners, or one point for a photo of a part. A magnifier helps with exact placing. */
 export default function CornerPicker({ src, corners, onChange, onBroken }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -37,21 +37,23 @@ export default function CornerPicker({ src, corners, onChange, onBroken }: Props
   return (
     <div className="corners" ref={box}>
       <img src={src} alt="Your photo of the rug" draggable={false} onError={onBroken} />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d={"M0 0H100V100H0Z M" + corners.map((c) => `${c.x * 100} ${c.y * 100}`).join("L") + "Z"}
-          fillRule="evenodd"
-          className="dim"
-        />
-        <polygon points={corners.map((c) => `${c.x * 100},${c.y * 100}`).join(" ")} />
-      </svg>
+      {corners.length === 4 && (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d={"M0 0H100V100H0Z M" + corners.map((c) => `${c.x * 100} ${c.y * 100}`).join("L") + "Z"}
+            fillRule="evenodd"
+            className="dim"
+          />
+          <polygon points={corners.map((c) => `${c.x * 100},${c.y * 100}`).join(" ")} />
+        </svg>
+      )}
       {corners.map((c, i) => (
         <button
           key={i}
           type="button"
           className={"dot" + (active === i ? " on" : "")}
           style={{ left: c.x * 100 + "%", top: c.y * 100 + "%" }}
-          aria-label={NAMES[i] + " corner. Drag it, or use the arrow keys."}
+          aria-label={(corners.length === 4 ? NAMES[i] + " corner" : "Point") + ". Drag it, or use the arrow keys."}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setActive(i);

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { isTiled, repeats, rugShape, surface, usualSpan } from "@/lib/rugSurface";
+import { assemble, findSpot, isPart, look, lookAll, partSpan, type Look, type Part } from "@/lib/compose";
+import { FRINGE, pictureKind, rugShape, surface, TAGS, type Tag } from "@/lib/rugSurface";
+import { loadPic } from "./pic";
 import { COLLECTIONS, type AdminPhoto, type AdminRug, type Point, type Rug, type Unit } from "@/lib/types";
 import { api, errorText } from "./api";
 import CornerPicker from "./CornerPicker";
@@ -96,9 +98,9 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     l = toFeet(f.length, f.unit),
     sized = w >= 1 && l >= 1 && w <= 30 && l <= 40;
   const cover = shots.find((s) => s.isCover);
-  const tiled = !!cover && isTiled(f.repeatMode, cover.tag);
-  const corners = cover?.corners ?? START;
-  const span = cover ? toFeet(cover.span, f.unit) || usualSpan(cover.tag) : 0;
+  const kind = pictureKind(f.repeatMode, shots);
+  const corners = cover?.corners?.length === 4 ? cover.corners : START;
+  const parts = shots.filter((s) => isPart(s.tag));
 
   function setUnit(unit: Unit) {
     setShots((all) => all.map((s) => ({ ...s, span: convert(s.span, f.unit, unit) })));
@@ -119,6 +121,40 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     } catch (e) {
       change({ error: errorText(e) });
     }
+  }
+
+  /* the photos say what they show; whatever the admin chose by hand stays */
+  function named(all: Shot[]): Shot[] {
+    const open = all.filter((s) => s.seen),
+      taken = all.some((s) => !s.seen && s.tag === "centre");
+    const found = new Map(lookAll(open.map((s) => s.seen!)).map((v, i) => [open[i].key, v]));
+    const next = all.map((s) => {
+      const v = found.get(s.key);
+      if (!v) return s;
+      const tag = taken && v.tag === "centre" ? "detail" : v.tag;
+      const b = v.box;
+      const four = b && [
+        { x: b[0], y: b[1] },
+        { x: b[2], y: b[1] },
+        { x: b[2], y: b[3] },
+        { x: b[0], y: b[3] },
+      ];
+      return { ...s, tag, corners: four ?? (v.spot && tag !== "detail" ? [v.spot] : null) };
+    });
+    /* a photo of the whole rug is always the best main photo, then the centre */
+    const main = next.find((s) => s.isCover);
+    const better = next.find((s) => s.seen && s.tag === "cover") ?? next.find((s) => s.seen && s.tag === "centre");
+    if (!better || !main?.seen || main.tag === "cover") return next;
+    return next.map((s) => ({ ...s, isCover: s === better }));
+  }
+
+  async function setTag(key: string, tag: Tag) {
+    const shot = shots.find((s) => s.key === key)!;
+    setShots((all) => named(all.map((s) => (s.key === key ? { ...s, tag, corners: null, seen: undefined } : s))));
+    if (!isPart(tag)) return;
+    const pic = await loadPic(shot.url).catch(() => null);
+    const spot = pic && findSpot(pic, tag);
+    if (spot) setShots((all) => all.map((s) => (s.key === key && s.tag === tag && !s.corners ? { ...s, corners: [spot] } : s)));
   }
 
   async function addFiles(list: File[]) {
@@ -142,7 +178,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
         id: 0,
         url,
         thumbUrl: url,
-        tag: first ? "cover" : "detail",
+        tag: first ? "centre" : "detail",
         caption: "",
         isCover: first,
         span: "",
@@ -150,6 +186,12 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       };
     });
     setShots((all) => [...all, ...added]);
+    for (const s of added) {
+      /* a photo that this browser can't open is left to the server */
+      const pic = await loadPic(s.url).catch(() => null);
+      const seen: Look | null = pic && look(pic);
+      if (seen) setShots((all) => named(all.map((x) => (x.key === s.key ? { ...x, seen } : x))));
+    }
     for (const s of added) await send(s.key);
   }
 
@@ -167,22 +209,56 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
   }, [coverUrl]);
 
   /* make the rug's picture again a moment after the last change */
-  const shape = JSON.stringify([w, l, tiled, tiled ? span : [f.hasFringe, corners]]);
+  const shape = JSON.stringify([
+    w,
+    l,
+    kind,
+    kind === "flat"
+      ? [f.hasFringe, corners]
+      : kind === "tile"
+        ? cover?.span
+        : parts.map((s) => [s.key, s.tag, s.corners, s.span]),
+  ]);
   useEffect(() => {
-    if (!img || !sized || (!tiled && !goodCorners(corners))) return setFlat(null);
-    const t = setTimeout(() => {
-      if (!tiled) return setFlat(flatRug(img, corners, w, l, f.hasFringe));
-      const c = surface(img, { widthFt: w, lengthFt: l }, "tile", span);
-      setFlat({ url: c.toDataURL("image/webp", 0.9), width: c.width, height: c.height });
-    }, 160);
-    return () => clearTimeout(t);
+    if (!sized || !cover) return setFlat(null);
+    if (kind === "flat" && (!img || !goodCorners(corners))) return setFlat(null);
+    let late = false;
+    const done = (c: HTMLCanvasElement) => setFlat({ url: c.toDataURL("image/webp", 0.9), width: c.width, height: c.height });
+    const t = setTimeout(async () => {
+      if (kind === "flat") return setFlat(flatRug(img!, corners, w, l, f.hasFringe));
+      if (kind === "tile") {
+        const span = toFeet(cover.span, f.unit) || (img ? partSpan(img.naturalWidth, img.naturalHeight) : 0);
+        if (img) done(surface(img, { widthFt: w, lengthFt: l }, "tile", span));
+        return;
+      }
+      const list = await Promise.all(
+        parts.map(async (s): Promise<Part | null> => {
+          const pic = await loadPic(s.url).catch(() => null);
+          return pic && { pic, tag: s.tag as Part["tag"], spot: s.corners?.[0], spanFt: toFeet(s.span, f.unit) || null };
+        }),
+      );
+      const ready = list.filter((p) => p !== null);
+      if (late || !ready.length) return;
+      const H = 1200,
+        W = Math.max(40, Math.round(H * rugShape(w, l))),
+        whole = assemble(ready, W, H, FRINGE / (1 + 2 * FRINGE), w, l),
+        c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      c.getContext("2d")!.putImageData(new ImageData(whole.d as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
+      done(c);
+    }, 300);
+    return () => {
+      late = true;
+      clearTimeout(t);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [img, shape, sized]);
 
   /* how the marked shape compares with the size that was typed */
   let hint = "";
   if (sized && w > l * 1.05) hint = "The width is usually the shorter side. Please check that width and length are not swapped.";
-  else if (img && sized && !tiled && goodCorners(corners)) {
+  else if (img && sized && kind === "flat" && goodCorners(corners)) {
     const side = (a: Point, b: Point) => Math.hypot((a.x - b.x) * img.naturalWidth, (a.y - b.y) * img.naturalHeight);
     const seen =
       (side(corners[0], corners[1]) + side(corners[3], corners[2])) /
@@ -221,7 +297,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       imageUrl: picture.url,
       imageWidth: picture.width,
       imageHeight: picture.height,
-      tiledPicture: tiled,
+      tiledPicture: kind !== "flat",
       photos: shots
         .filter((s) => !s.error)
         .map((s) => ({ ...s, caption: text(s.caption), spanFt: toFeet(s.span, f.unit) || null, id: s.id })),
@@ -269,7 +345,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     if (shots.some((s) => s.error)) return setError("One photo was not uploaded. Please try it again or delete it.");
     if (shots.some((s) => !s.id)) return setError("The photos are still uploading. Please wait a moment.");
     if (!sized) return setError("Please check the size: 1 to 30 ft wide and 1 to 40 ft long.");
-    if (cover && !tiled && !goodCorners(corners)) return setError("Please put the four points on the four corners of the rug.");
+    if (cover && kind === "flat" && !goodCorners(corners))
+      return setError("Please put the four points on the four corners of the rug.");
     setBusy(true);
     setError("");
     const d = new FormData();
@@ -283,7 +360,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
           caption: s.caption,
           isCover: s.isCover,
           spanFt: toFeet(s.span, f.unit) || null,
-          corners: s.isCover && !tiled ? corners : s.corners,
+          corners: s.isCover && kind === "flat" ? corners : s.corners,
         })),
       ),
     );
@@ -297,7 +374,20 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     }
   }
 
-  const count = cover && sized && img ? repeats(w, l, span, img.naturalWidth / img.naturalHeight) : null;
+  /* what the full picture is made of, and what would make it truer */
+  const NEEDED = { centre: "the centre", detail: "the field pattern", border: "a side border", corner: "a corner" };
+  const words = (there: boolean) =>
+    Object.entries(NEEDED)
+      .filter(([tag]) => parts.some((s) => s.tag === tag) === there)
+      .map(([, name]) => name)
+      .join(", ")
+      .replace(/, ([^,]*)$/, " and $1");
+  const POINT: Partial<Record<Tag, string>> = {
+    centre: "Put the point on the exact middle of the pattern.",
+    border: "Put the point on the outer edge of the rug.",
+    corner: "Put the point on the rug’s corner, not on the fringe.",
+  };
+
   return (
     <form onSubmit={save} className="rugform">
       <header className="top">
@@ -320,8 +410,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       <section className="panel">
         <h2>1. Photos and size</h2>
         <p className="muted">
-          Add 4 or 5 photos: the whole rug if you can, a close-up of the weave, a border or corner, and one from an angle. Choose
-          the main photo and type the size. We work out the shape and scale for the 3D showroom and the rooms.
+          Too big for one photo? Stand over the rug and take one photo each of the centre, the field, a side border and a corner,
+          all from about the same height. Add them here and type the size. The whole rug is put together for you.
         </p>
         {rug && !shots.length && (
           <div className="now">
@@ -333,7 +423,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             </p>
           </div>
         )}
-        <PhotoManager shots={shots} unit={f.unit} onChange={setShots} onFiles={addFiles} onRetry={send} />
+        <PhotoManager shots={shots} onChange={setShots} onTag={setTag} onFiles={addFiles} onRetry={send} />
 
         <div className="grid size">
           <label className="field">
@@ -383,22 +473,68 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
           <>
             <h3>How the rug looks in 3D</h3>
             <label className="field mode">
-              Use the main photo
+              How to make the full view
               <select value={f.repeatMode} onChange={set("repeatMode")}>
-                <option value="auto">Automatically, from what it shows (recommended)</option>
-                <option value="full">As the whole rug: cut out at its four corners</option>
-                <option value="tile">As a close-up: repeat it over the whole rug</option>
+                <option value="auto">Automatically, from your photos (recommended)</option>
+                <option value="full">Cut the main photo out at the rug’s four corners</option>
+                <option value="tile">Repeat the main photo over the whole rug</option>
               </select>
             </label>
             <div className="photo">
               <div>
-                {tiled ? (
+                {kind === "tile" ? (
                   <p className="note">
-                    The main photo is a close-up, so it is repeated over the rug at its real scale
-                    {count ? `: about ${count.x.toFixed(1)} × ${count.y.toFixed(1)} times` : ""}. The website says that this full
-                    view is made from close-ups. For the real look, make a photo of the whole rug the main one. One taken at an
-                    angle works too, as long as all four corners are visible.
+                    The main photo is repeated over the whole rug. This only suits rugs with one small pattern and no border.
                   </p>
+                ) : kind === "build" ? (
+                  <>
+                    <p className="note">
+                      The rug is put together from your photos of {words(true)}, at the size you typed.
+                      {words(false) && ` For a truer result, add a photo of ${words(false)}.`} Areas you did not photograph are
+                      filled in from the pattern, and the website says that this view is made from photos of parts.
+                    </p>
+                    <details className="adjust">
+                      <summary>Not quite right? Adjust the parts</summary>
+                      <p className="muted">
+                        First check that “This photo shows” is right for every photo above. Then you can move a point or type how
+                        much of the rug a photo shows.
+                      </p>
+                      <div className="parts">
+                        {parts.map((s) => (
+                          <div key={s.key}>
+                            <b>{TAGS[s.tag]}</b>
+                            {POINT[s.tag] && s.corners && (
+                              <>
+                                <p className="muted">{POINT[s.tag]}</p>
+                                <CornerPicker
+                                  src={s.url}
+                                  corners={s.corners}
+                                  onChange={(corners) =>
+                                    setShots((all) => all.map((x) => (x.key === s.key ? { ...x, corners, seen: undefined } : x)))
+                                  }
+                                  onBroken={() => {}}
+                                />
+                              </>
+                            )}
+                            <label>
+                              Rug visible from left to right ({f.unit})
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={s.span}
+                                placeholder="Automatic"
+                                onChange={(e) => {
+                                  const span = e.target.value;
+                                  setShots((all) => all.map((x) => (x.key === s.key ? { ...x, span } : x)));
+                                }}
+                              />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  </>
                 ) : (
                   <>
                     <p className="muted">
@@ -422,7 +558,13 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
                 {flat ? (
                   <img src={flat.url} alt="The rug as it will look in 3D" />
                 ) : (
-                  <span>{sized ? "Place the four points on the corners." : "Enter the size to see the result."}</span>
+                  <span>
+                    {sized
+                      ? kind === "flat"
+                        ? "Place the four points on the corners."
+                        : "Putting the rug together…"
+                      : "Enter the size to see the result."}
+                  </span>
                 )}
                 <figcaption>Result</figcaption>
               </figure>
