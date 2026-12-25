@@ -40,6 +40,13 @@ export class RugsController {
     return this.rugs.get(id);
   }
 
+  /** one photo at a time (each under the server's upload limit), before the rug itself is saved */
+  @Post("photos")
+  @UseInterceptors(FileInterceptor("photo", UPLOAD))
+  addPhoto(@UploadedFile() photo?: Express.Multer.File) {
+    return this.rugs.addPhoto(photo?.buffer);
+  }
+
   @Post()
   @UseInterceptors(FileInterceptor("photo", UPLOAD))
   create(@Body() dto: RugDto, @UploadedFile() photo?: Express.Multer.File) {

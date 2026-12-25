@@ -10,12 +10,11 @@ type Props = {
   src: string;
   corners: Point[];
   onChange: (c: Point[]) => void;
-  onReady: (img: HTMLImageElement) => void;
   onBroken: () => void;
 };
 
 /* The photo with four points to drag onto the rug's corners. A magnifier helps with exact placing. */
-export default function CornerPicker({ src, corners, onChange, onReady, onBroken }: Props) {
+export default function CornerPicker({ src, corners, onChange, onBroken }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
@@ -37,7 +36,7 @@ export default function CornerPicker({ src, corners, onChange, onReady, onBroken
   const a = active === null ? null : corners[active];
   return (
     <div className="corners" ref={box}>
-      <img src={src} alt="Your photo of the rug" draggable={false} onLoad={(e) => onReady(e.currentTarget)} onError={onBroken} />
+      <img src={src} alt="Your photo of the rug" draggable={false} onError={onBroken} />
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path
           d={"M0 0H100V100H0Z M" + corners.map((c) => `${c.x * 100} ${c.y * 100}`).join("L") + "Z"}

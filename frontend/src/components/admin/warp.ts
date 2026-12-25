@@ -1,9 +1,5 @@
+import { FRINGE, rugShape } from "@/lib/rugSurface";
 import type { Point } from "@/lib/types";
-
-/* The website counts on every rug picture being the rug's length plus 4.5% fringe at each end.
-   The backend makes the final picture the same way (backend/src/images/flatten.ts). */
-export const FRINGE = 0.045;
-export const rugShape = (w: number, l: number) => w / (l * (1 + 2 * FRINGE));
 
 function squareToQuad([a, b, c, d]: Point[]) {
   const sx = a.x - b.x + c.x - d.x,

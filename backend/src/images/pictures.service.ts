@@ -6,6 +6,7 @@ import sharp, { type Sharp } from "sharp";
 import { env } from "../env";
 import type { Point } from "../rugs/rug";
 import { flatten } from "./flatten";
+import { tile } from "./tile";
 
 export const UPLOAD = { limits: { fileSize: 25 * 1024 * 1024, files: 1 } };
 
@@ -57,16 +58,26 @@ export class PicturesService {
     return { url: await this.store("site", slot, data), width: info.width, height: info.height };
   }
 
-  async saveOriginal(slug: string, file: Buffer) {
+  /** a photo as it was uploaded, and a small copy for lists */
+  async savePhoto(file: Buffer) {
     const image = await this.open(file);
-    const { data } = await this.encode(image.resize({ width: 3200, height: 3200, fit: "inside", withoutEnlargement: true }), 90);
-    return this.store("originals", slug, data);
+    const { data } = await this.encode(image.resize({ width: 3200, height: 3200, fit: "inside", withoutEnlargement: true }), 88);
+    const small = await this.encode(sharp(data).resize({ width: 520, height: 520, fit: "inside", withoutEnlargement: true }), 80);
+    return { url: await this.store("photos", "photo", data), thumbUrl: await this.store("photos", "small", small.data) };
   }
 
   /** cuts the rug out of its photo, straightens it and gives it the exact shape of its real size */
   async saveRug(slug: string, original: string, corners: Point[], hasFringe: boolean, widthFt: number, lengthFt: number) {
     const size = rugPictureSize(widthFt, lengthFt);
     const flat = await flatten(this.path(original), corners, size.width, size.height, hasFringe ? 0 : FRINGE / (1 + 2 * FRINGE));
+    const { data } = await this.encode(sharp(flat, { raw: { ...size, channels: 4 } }), 88);
+    return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
+  }
+
+  /** only close-ups: repeats the photo over the rug at its real scale */
+  async saveTiled(slug: string, original: string, spanFt: number, widthFt: number, lengthFt: number) {
+    const size = rugPictureSize(widthFt, lengthFt);
+    const flat = await tile(this.path(original), size.width, size.height, FRINGE / (1 + 2 * FRINGE), widthFt, spanFt);
     const { data } = await this.encode(sharp(flat, { raw: { ...size, channels: 4 } }), 88);
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }

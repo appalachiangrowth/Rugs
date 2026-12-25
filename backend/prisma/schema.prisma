@@ -25,19 +25,21 @@ model Rug {
   name          String   @db.VarChar(120)
   collection    String   @db.VarChar(40)
   /// real size in feet: the 3D showroom and the room views are drawn from it
-  widthFt       Decimal  @db.Decimal(5, 2)
-  lengthFt      Decimal  @db.Decimal(5, 2)
+  widthFt       Decimal  @db.Decimal(7, 4)
+  lengthFt      Decimal  @db.Decimal(7, 4)
+  /// the unit the admin typed the size in: ft, in, cm or m
+  unit          String   @default("ft") @db.VarChar(2)
   pattern       String   @default("persian") @db.VarChar(20)
   origin        String   @db.VarChar(120)
   material      String   @db.VarChar(160)
   availability  String   @default("Available") @db.VarChar(80)
   description   String?
   knotDensity   String?  @db.VarChar(120)
-  /// the flat picture used everywhere on the site: cut to the rug's edges, in the exact shape of its size
+  /// the flat picture used everywhere on the site, in the exact shape of the rug's size. Made from the main photo
   imageUrl      String   @db.VarChar(200)
   imageWidth    Int
   imageHeight   Int
-  /// the photo as it was uploaded, kept so the cut can be adjusted later
+  /// the main photo as it was uploaded (the same file as its RugPhoto)
   originalUrl   String?  @db.VarChar(200)
   /// the rug's corners in that photo (0 to 1): top left, top right, bottom right, bottom left
   corners       Json?
@@ -45,15 +47,42 @@ model Rug {
   hasFringe     Boolean  @default(true)
   /// an illustration instead of a photo of the real rug
   samplePicture Boolean  @default(false)
+  /// how the main photo becomes the flat picture: auto (from its tag), full (cut out at the corners) or tile (repeated)
+  repeatMode    String   @default("auto") @db.VarChar(8)
+  /// true when the flat picture was made by repeating a close-up
+  tiledPicture  Boolean  @default(false)
   featured      Boolean  @default(false)
   featuredOrder Int?
   position      Int      @default(0)
   published     Boolean  @default(true)
   createdAt     DateTime @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  photos        RugPhoto[]
 
   @@index([position])
   @@map("rugs")
+}
+
+/// the photos of a rug. rugId is empty between uploading a photo and saving the rug
+model RugPhoto {
+  id        Int      @id @default(autoincrement())
+  rugId     Int?
+  url       String   @db.VarChar(200)
+  thumbUrl  String   @db.VarChar(200)
+  sortOrder Int      @default(0)
+  /// cover (whole rug), detail (close-up or weave), border, angle or room
+  tag       String   @default("detail") @db.VarChar(10)
+  caption   String?  @db.VarChar(120)
+  isCover   Boolean  @default(false)
+  /// how many feet of rug the photo shows from left to right; empty = a usual value for its tag
+  spanFt    Decimal? @db.Decimal(6, 3)
+  /// the rug's corners in the photo (0 to 1): top left, top right, bottom right, bottom left
+  corners   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  rug       Rug?     @relation(fields: [rugId], references: [id], onDelete: Cascade)
+
+  @@index([rugId, sortOrder])
+  @@map("rug_photos")
 }
 
 /// contact details shown on the website (always one row, id 1)

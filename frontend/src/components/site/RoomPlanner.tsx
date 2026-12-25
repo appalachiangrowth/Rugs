@@ -151,6 +151,7 @@ export default function RoomPlanner() {
               <button data-q="own">Its own size</button>
             </div>
           </div>
+          <div className="vview" data-views="" hidden />
           <div className="vfit" id="vfit" />
           <div className="vhint" id="vhint">
             Drag the rug to move it

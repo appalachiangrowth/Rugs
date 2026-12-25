@@ -11132,3 +11132,88 @@ button.cgi {
     padding: 15px 20px;
   }
 }
+
+/* a rug with several photos: gallery labels, and the photo switcher in the showroom and the rooms */
+.rpmain img.ph {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  filter: none;
+}
+.rpcap {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  max-width: 60%;
+  font-size: 12.5px;
+  background: rgba(255, 249, 239, 0.92);
+  color: var(--ink2);
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.rpthumbs.own {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+.vview[hidden] {
+  display: none;
+}
+.vview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vview > div {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgba(255, 249, 239, 0.94);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
+}
+.vview button {
+  border-radius: 99px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink2);
+}
+.vview button[aria-pressed="true"] {
+  background: var(--euc);
+  color: #fff;
+}
+.vview small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.vstage > .vview {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 3;
+  max-width: calc(100% - 330px);
+}
+#srp .vview {
+  margin: 0 0 20px;
+}
+#srp .vview > div {
+  background: var(--bg2);
+  box-shadow: none;
+}
+@media (max-width: 760px) {
+  .rpthumbs.own {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .vstage > .vview {
+    left: 8px;
+    right: 8px;
+    top: 50px;
+    max-width: none;
+    gap: 5px;
+  }
+  .vview button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}

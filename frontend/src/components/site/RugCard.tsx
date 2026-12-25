@@ -1,6 +1,6 @@
 import type { Rug } from "@/lib/types";
 
-const ft = (n: number) => (n % 1 ? n.toFixed(1) : String(n));
+const ft = (n: number) => String(Number(n.toFixed(1)));
 export const rugSize = (r: Rug) => `${ft(r.widthFt)} × ${ft(r.lengthFt)} ft`;
 
 const Eye = () => (

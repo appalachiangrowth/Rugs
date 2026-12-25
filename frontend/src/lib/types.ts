@@ -1,5 +1,19 @@
+import type { Tag } from "./rugSurface";
+
 export const COLLECTIONS = ["New Arrivals", "Wool", "Silk", "Tribal", "Runners"] as const;
 export type Collection = (typeof COLLECTIONS)[number];
+
+export type Unit = "ft" | "in" | "cm" | "m";
+export type RugPhoto = {
+  id: number;
+  url: string;
+  thumbUrl: string;
+  tag: Tag;
+  caption: string | null;
+  isCover: boolean;
+  /** feet of rug the photo shows from side to side; empty = a usual value for its tag */
+  spanFt: number | null;
+};
 
 export type Rug = {
   id: number;
@@ -19,11 +33,19 @@ export type Rug = {
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;
+  /** the flat picture was made by repeating a close-up */
+  tiledPicture: boolean;
+  photos: RugPhoto[];
 };
 
 export type Point = { x: number; y: number };
 
-export type AdminRug = Rug & {
+export type AdminPhoto = RugPhoto & { corners: Point[] | null };
+
+export type AdminRug = Omit<Rug, "photos"> & {
+  photos: AdminPhoto[];
+  unit: Unit;
+  repeatMode: "auto" | "full" | "tile";
   published: boolean;
   originalUrl: string | null;
   corners: Point[] | null;

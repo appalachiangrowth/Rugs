@@ -27,6 +27,7 @@ export default function SiteEngine(data: EngineData) {
           if (r) {
             rugs = [r, ...rugs.filter((x) => x.slug !== r.slug)];
             const css = document.createElement("style");
+            css.id = "rtcss";
             css.textContent = rugs.map((x, i) => `html .rt${i}{background-image:url("${x.imageUrl}")}`).join("");
             document.head.appendChild(css);
           }

@@ -655,3 +655,136 @@ iframe {
     padding-top: 22px;
   }
 }
+
+.panel h3 {
+  font: 400 18px/1.3 var(--serif);
+  margin: 28px 0 8px;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+.now img {
+  max-height: 130px;
+}
+.shots {
+  border: 2px dashed #cdb898;
+  border-radius: 14px;
+  padding: 18px;
+}
+.shots.over {
+  background: #f6e9d2;
+  border-color: var(--red);
+}
+.shots ol {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+.shots li {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  gap: 9px;
+  align-content: start;
+}
+.shots li.main {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.shots li.dragged {
+  opacity: 0.45;
+}
+.shot {
+  position: relative;
+  height: 150px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #efe4d1;
+  cursor: grab;
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shot b,
+.shot .state {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: var(--red);
+  color: #fff4e5;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+.shot .state {
+  top: auto;
+  bottom: 8px;
+  background: rgba(30, 18, 12, 0.8);
+}
+.shots li label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.shots li input,
+.shots li select {
+  width: 100%;
+  border: 1px solid #cdb898;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  padding: 7px 9px;
+  font-size: 15px;
+}
+.shots li .error {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.shots li .tools {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.shots .add {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.grid.size {
+  grid-template-columns: repeat(3, minmax(0, 200px));
+}
+.field.mode {
+  max-width: 460px;
+}
+.note {
+  background: #fbefd2;
+  color: #6d4c0c;
+  border-radius: 10px;
+  padding: 14px 16px;
+  max-width: 70ch;
+}
+@media (max-width: 560px) {
+  .grid.size {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.shots li .tools {
+  gap: 2px;
+}
+.shots li .tools .plain {
+  padding: 6px;
+}

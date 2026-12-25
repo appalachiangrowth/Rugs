@@ -1,7 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
 import { PrismaService } from "../prisma/prisma.service";
-import { toRug } from "../rugs/rug";
+import { PHOTOS, toRug } from "../rugs/rug";
 
 /** everything the public website needs, in one answer */
 @Controller("site")
@@ -12,7 +12,7 @@ export class SiteController {
   @Get()
   async site() {
     const [rows, images, settings] = await Promise.all([
-      this.db.rug.findMany({ where: { published: true }, orderBy: [{ position: "asc" }, { id: "asc" }] }),
+      this.db.rug.findMany({ where: { published: true }, orderBy: [{ position: "asc" }, { id: "asc" }], include: PHOTOS }),
       this.db.siteImage.findMany(),
       this.db.siteSettings.findUniqueOrThrow({ where: { id: 1 } }),
     ]);
@@ -28,6 +28,9 @@ export class SiteController {
         collection: r.collection,
         widthFt: r.widthFt,
         lengthFt: r.lengthFt,
+        widthM: r.widthM,
+        lengthM: r.lengthM,
+        aspect: r.aspect,
         pattern: r.pattern,
         origin: r.origin,
         material: r.material,
@@ -39,6 +42,16 @@ export class SiteController {
         imageUrl: r.imageUrl,
         imageWidth: r.imageWidth,
         imageHeight: r.imageHeight,
+        tiledPicture: r.tiledPicture,
+        photos: r.photos.map(({ id, url, thumbUrl, tag, caption, isCover, spanFt }) => ({
+          id,
+          url,
+          thumbUrl,
+          tag,
+          caption,
+          isCover,
+          spanFt,
+        })),
       })),
       featured: rugs
         .filter((r) => r.featured)

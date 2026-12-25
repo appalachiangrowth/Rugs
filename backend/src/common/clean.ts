@@ -13,4 +13,3 @@ export const cleanText = (v: unknown) =>
 
 export const Clean = () => Transform(({ value }) => cleanText(value));
 export const ToBool = () => Transform(({ value }) => (typeof value === "string" ? value === "true" : value));
-export const ToNumber = () => Transform(({ value }) => (value === "" || value == null ? undefined : Number(value)));

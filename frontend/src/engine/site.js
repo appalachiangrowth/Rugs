@@ -2,6 +2,7 @@
 /* Runs the public website: menu, rug list, rug pages, 3D showroom, "See it in your room", forms.
    Started once by components/site/SiteEngine.tsx, after the flying carpet entrance. */
 import { IMG, ROOMIMG, CTHUMB, CROOM } from "./rooms";
+import { isPatch, surface, TAGS, usualSpan } from "../lib/rugSurface";
 
 export function startSite(data) {
   /* Small progressive path tracer (WebGL2). Scene = list of primitives + materials + one window.
@@ -664,7 +665,7 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
   ];
   /* the inventory, sent by the admin panel's database: each rug carries its real size and a flat picture
    cut to the rug's edges, which is all the 3D showroom and the room views need */
-  const RUGS = data.rugs.map((d, i) => ({
+  const toItem = (d, i) => ({
     i,
     slug: d.slug,
     n: d.name,
@@ -680,9 +681,12 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
     img: d.imageUrl,
     tw: d.imageWidth,
     th: d.imageHeight,
+    tiled: d.tiledPicture,
+    photos: d.photos || [],
     kpsi:
       d.knotDensity || (d.material.includes("Silk") ? "Approx. 250–400 knots/in² (to confirm)" : "Approx. 80–160 knots/in² (to confirm)"),
-  }));
+  });
+  const RUGS = data.rugs.map(toItem);
   const S = data.settings,
     HTM = (t) =>
       String(t || "")
@@ -698,7 +702,7 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
     }
     return Math.max(0, RUGS.findIndex(ok || (() => true)));
   };
-  const szs = (r) => (r.w % 1 ? r.w.toFixed(1) : r.w) + " × " + (r.l % 1 ? r.l.toFixed(1) : r.l) + " ft";
+  const szs = (r) => +r.w.toFixed(1) + " × " + +r.l.toFixed(1) + " ft";
   function sr(seed) {
     let s = seed * 9301 + 49297;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -1376,6 +1380,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       CUBE +
       ' View it in the 3D showroom</button><button class="btn ghost" data-enq style="justify-content:center">Ask about this rug</button></div>' +
       (r.real ? "" : '<p style="font-size:12px;color:var(--mute);margin-top:18px">Sample picture · real photograph to come.</p>') +
+      (r.tiled ? '<p style="font-size:12px;color:var(--mute);margin-top:18px">' + TILED + "</p>" : "") +
       "</div></div>";
     document.body.appendChild(d);
     const pv = $(".pv", d),
@@ -1432,10 +1437,22 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     return out;
   }
   const SHOTN = ["Whole rug", "Centre detail", "Corner & border", "Fringe & finish"];
+  const TILED = "The full view of this rug is made from close‑up photos, at its real size. The photos show the actual rug.";
+  /* what the gallery on a rug's page shows: its own photos, or details cut from the picture when there is only one */
+  function gallery(r) {
+    if (r.photos.length < 2 && !r.tiled) return null;
+    const whole = { src: r.img, small: r.img, name: r.tiled ? "Size preview" : "Whole rug" },
+      own = r.photos
+        .filter((p) => r.tiled || !p.isCover)
+        .map((p) => ({ src: p.url, small: p.thumbUrl, name: HTM(p.caption || TAGS[p.tag] || "Photo"), photo: 1 }));
+    return r.tiled ? own.concat(whole) : [whole].concat(own);
+  }
   function openRugPage(i, instant) {
     RPI = i;
     const r = RUGS[i],
-      shots = bigCache[i] ? rugShots(i) : [0, 1, 2, 3].map(() => thumbURL(i)),
+      own = gallery(r),
+      shots = own ? own.map((g) => g.small) : bigCache[i] ? rugShots(i) : [0, 1, 2, 3].map(() => thumbURL(i)),
+      names = own ? own.map((g) => g.name) : SHOTN,
       more = RUGS.filter((x) => x.c === r.c && x.i !== i).slice(0, 4);
     const auto =
       (r.st === "kazak" || r.st === "runnerk"
@@ -1462,14 +1479,19 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       '<div class="rpgal"><div class="rpmain" id="rpmain"><img id="rpimg" alt="' +
       r.n +
       '" src="' +
-      shots[0] +
-      '"><span class="rpzoom">Hover to zoom</span><div class="rpsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5M21 16v5h-5M3 3l7 7M21 21l-7-7"/></svg><div><b>' +
+      (own ? own[0].src : shots[0]) +
+      (own && own[0].photo ? '" class="ph' : "") +
+      '">' +
+      (own ? '<span class="rpcap" id="rpcap">' + names[0] + "</span>" : "") +
+      '<span class="rpzoom">Hover to zoom</span><div class="rpsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5M21 16v5h-5M3 3l7 7M21 21l-7-7"/></svg><div><b>' +
       szs(r) +
       "</b><span>" +
       (r.w * FT).toFixed(2) +
       " × " +
       (r.l * FT).toFixed(2) +
-      ' m</span></div></div></div><div class="rpthumbs">' +
+      ' m</span></div></div></div><div class="rpthumbs' +
+      (own ? " own" : "") +
+      '">' +
       shots
         .map(
           (s, k) =>
@@ -1477,12 +1499,13 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
             (k ? "" : "on") +
             '" data-shot="' +
             k +
+            (own ? '" data-full="' + own[k].src + (own[k].photo ? '" data-photo="1' : "") : "") +
             '"><img alt="' +
-            SHOTN[k] +
+            names[k] +
             '" src="' +
             s +
             '"><span>' +
-            SHOTN[k] +
+            names[k] +
             "</span></button>",
         )
         .join("") +
@@ -1538,11 +1561,12 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       "</dd></dl>" +
       '<div class="rpperks"><div><b>Pick‑up &amp; delivery</b><span>Across central Virginia</span></div><div><b>Try it at home</b><span>Ask about a home trial</span></div><div><b>Cleaning &amp; repair</b><span>Care for life in our workshop</span></div></div>' +
       (r.real ? "" : '<p class="rpnote">Sample picture · real photograph to come.</p>') +
+      (r.tiled ? '<p class="rpnote">' + TILED + "</p>" : "") +
       "</div></div>";
     $("#rpmore").innerHTML = more.map((x) => cardH(x, "")).join("");
     $("#rpmoreh").textContent = "More from " + cn(r.c);
     route("rug", instant);
-    if (!bigCache[i])
+    if (!own && !bigCache[i])
       setTimeout(
         () =>
           idle(() => {
@@ -1562,8 +1586,10 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       const im = $("#rpimg");
       im.style.opacity = 0;
       setTimeout(() => {
-        im.src = $("img", b).src;
+        im.src = b.dataset.full || $("img", b).src;
+        im.classList.toggle("ph", !!b.dataset.photo);
         im.style.opacity = 1;
+        if ($("#rpcap")) $("#rpcap").textContent = $("span", b).textContent;
       }, 180);
     }
     if (e.target.closest("[data-enq]")) askRug(RUGS[RPI]);
@@ -1817,9 +1843,13 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
         zf = zL - 480,
         side = 1;
       L.forEach((r) => {
-        const wpx = r.w * FT * 100,
-          lpx = r.l * FT * 100;
-        if (r.w * r.l >= 70 && r.st !== "runner" && r.st !== "runnerk") {
+        /* real size, 1 m = 100 px. Very long runners don't fit on the wall, and nothing may be wider than the aisle or
+           longer than the camera can frame: those are shown a little smaller, in the same proportions */
+        const onFloor = (r.w * r.l >= 70 && r.st !== "runner" && r.st !== "runnerk") || r.l * FT * 100 > HH - 50,
+          fit = onFloor ? Math.min(1, 600 / (r.w * FT * 100), 900 / (r.l * FT * 100)) : 1,
+          wpx = r.w * FT * 100 * fit,
+          lpx = r.l * FT * 100 * fit;
+        if (onFloor) {
           placed.push({ r, k: "f", x: 0, z: zf - lpx / 2, wpx, lpx });
           zf -= lpx + 260;
         } else {
@@ -2175,7 +2205,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       r.n +
       "</h2>" +
       info(r) +
-      '<div class="acts"><button class="btn pri" data-viz="' +
+      '<div class="vview" data-views></div><div class="acts"><button class="btn pri" data-viz="' +
       i +
       '" style="justify-content:center">' +
       EYE +
@@ -2190,6 +2220,8 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     $("#srp").classList.add("on");
     $("#sr").classList.add("foc");
     $("#hint").style.opacity = 0;
+    startView(i);
+    applyView();
   }
   function srUnfocus(keep) {
     if (!SR.foc) return;
@@ -2505,21 +2537,32 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   Comp.prototype.rug = function (i, hi) {
     this.ri = i;
     this.fr = FRG;
-    const me = this;
+    const me = this,
+      tk = (this.tk = (this.tk || 0) + 1);
+    if (this === V.comp && viewing(i)) {
+      /* another photo of this rug, laid out for the size being shown */
+      viewCanvas(RZ(RUGS[i])).then((c) => {
+        if (me.tk !== tk) return;
+        if (!c) return me.rug(i, hi);
+        me.img("R", c, true);
+        me.draw();
+      });
+      return;
+    }
     if (bigCache[i] && hi !== 0) {
       this.img("R", bigCache[i], true);
       this.draw();
       return;
     }
     thumbImg(i).then((im) => {
-      if (me.ri !== i || !im) return;
+      if (me.tk !== tk || !im) return;
       me.img("R", im, true);
       me.draw();
       if (hi === 0) return;
       setTimeout(
         () =>
           idle(() => {
-            if (me.ri !== i) return;
+            if (me.tk !== tk) return;
             me.img("R", rugBig(i), true);
             me.draw();
           }),
@@ -2984,6 +3027,128 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
 
   /* rug size being shown: its own size, or one the customer typed */
   const RZ = (r) => (V.rz ? Object.assign({}, r, { w: V.rz.w, l: V.rz.l }) : r);
+
+  /* ---------- which photo of the rug is on show, in the showroom and in the rooms alike ----------
+     group: cover | patch (close-ups, borders) | angle (angles, room photos); n: which photo of that group
+     fit: auto = laid out for the rug's real size, full = the whole photo, uncropped */
+  const VW = { i: -1, group: "cover", n: 0, fit: "auto" };
+  const BROKEN = new Set();
+  const GROUPS = [
+    ["cover", "Cover", (p) => p.isCover],
+    ["patch", "Patch / Weave", (p) => isPatch(p.tag)],
+    ["angle", "Angles", (p) => !p.isCover && !isPatch(p.tag)],
+  ];
+  const groupOf = (r, k) => r.photos.filter((p) => !BROKEN.has(p.url) && GROUPS.find((g) => g[0] === k)[2](p));
+  const viewing = (i) => VW.i === i && !!RUGS[i].photos.length && (VW.group !== "cover" || VW.fit === "full");
+  function startView(i) {
+    if (VW.i !== i) Object.assign(VW, { i, group: "cover", n: 0, fit: "auto" });
+  }
+  /* the last few photos stay in memory, older ones are let go */
+  const PICS = new Map();
+  function photoImg(src) {
+    let p = PICS.get(src);
+    if (!p) {
+      p = new Promise((ok, no) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = no;
+        im.src = src;
+      });
+    }
+    PICS.delete(src);
+    PICS.set(src, p);
+    if (PICS.size > 5) PICS.delete(PICS.keys().next().value);
+    return p;
+  }
+  /* the chosen photo in the shape of the rug. Nothing (null) means: use the main picture */
+  async function viewCanvas(r) {
+    const L = groupOf(r, VW.group),
+      p = L[VW.n % (L.length || 1)],
+      full = VW.fit === "full";
+    if (p)
+      try {
+        const im = await photoImg(p.url);
+        return surface(
+          im,
+          { widthFt: r.w, lengthFt: r.l },
+          full ? "full" : isPatch(p.tag) ? "tile" : "fill",
+          p.spanFt || usualSpan(p.tag),
+          LOW ? 1000 : 1500,
+        );
+      } catch (e) {
+        PICS.delete(p.url);
+        BROKEN.add(p.url);
+        toast("That photo can’t be shown right now, so here is the main picture.");
+      }
+    Object.assign(VW, { group: "cover", n: 0, fit: "auto" });
+    drawViews();
+    return null;
+  }
+  function drawViews() {
+    const r = RUGS[VW.i];
+    $$("[data-views]").forEach((b) => {
+      b.hidden = !r || !r.photos.length;
+      if (b.hidden) return;
+      b.innerHTML =
+        "<div>" +
+        GROUPS.map(([k, name]) => {
+          const n = groupOf(r, k).length,
+            on = VW.group === k;
+          if (!n) return "";
+          return (
+            '<button data-vg="' +
+            k +
+            '" aria-pressed="' +
+            on +
+            '">' +
+            name +
+            (n > 1 ? " <small>" + (on ? (VW.n % n) + 1 + "/" : "") + n + "</small>" : "") +
+            "</button>"
+          );
+        }).join("") +
+        '</div><div><button data-vf="auto" aria-pressed="' +
+        (VW.fit === "auto") +
+        '">Auto‑Fit Dimensions</button><button data-vf="full" aria-pressed="' +
+        (VW.fit === "full") +
+        '">Full Frame</button></div>';
+    });
+  }
+  /* puts the chosen photo on the rug, wherever it is being looked at */
+  let wallURL = null,
+    wallEl = null,
+    viewNo = 0;
+  async function applyView() {
+    const no = ++viewNo,
+      i = VW.i;
+    drawViews();
+    if (!$("#viz").hidden && V.i === i) {
+      if (V.comp && V.mode !== "photo") V.comp.rug(i);
+      if (V.photo) phPicture();
+    }
+    if ($("#sr").hidden || !SR.placed) return;
+    const p = SR.placed[SR.focK],
+      el = p && p.r.i === i && p.el && $(".rt", p.el),
+      c = el && viewing(i) ? await viewCanvas(RUGS[i]) : null,
+      b = c && (await new Promise((ok) => c.toBlob(ok, "image/webp", 0.92)));
+    if (no !== viewNo) return;
+    if (wallEl) wallEl.style.backgroundImage = "";
+    if (wallURL) URL.revokeObjectURL(wallURL);
+    wallURL = b ? URL.createObjectURL(b) : null;
+    wallEl = b ? el : null;
+    if (b) el.style.backgroundImage = 'url("' + wallURL + '")';
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vg],[data-vf]");
+    if (!b) return;
+    if (b.dataset.vf) VW.fit = b.dataset.vf;
+    else {
+      const k = b.dataset.vg;
+      VW.n = VW.group === k ? VW.n + 1 : 0;
+      VW.group = k;
+    }
+    applyView();
+  });
+
   /* ---------- visualizer state ---------- */
   const V = {
     i: pickRug(["ivory-heriz"]),
@@ -3110,12 +3275,13 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       V.mode = "demo";
       V.room = k;
       if (k === "hallway" && !hallFits(RZ(RUGS[V.i]))) {
-        V.i = 26;
+        V.i = pickRug(["hall-runner-kazak"], hallFits);
+        if (!hallFits(RUGS[V.i])) return vRoom("living");
         V.rz = null;
         vInfo();
         vList();
         if (V.comp) V.comp.rug(V.i);
-        setTimeout(() => toast("Showing a 3 × 12 ft runner: wider rugs don’t fit a 3.5 ft hallway."), 60);
+        setTimeout(() => toast("Showing " + RUGS[V.i].n + ", " + szs(RUGS[V.i]) + ": wider rugs don’t fit a 3.5 ft hallway."), 60);
       }
       $("#vc").hidden = false;
       if (V.comp) {
@@ -3149,6 +3315,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   }
   function vRug(i, keepPos) {
     V.i = i;
+    startView(i);
     vInfo();
     vList();
     const r = RUGS[i];
@@ -3168,9 +3335,10 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       vPlace();
     }
     if (V.photo) {
-      $("#vprugi").src = thumbURL(i);
+      phPicture();
       phApply();
     }
+    drawViews();
     animFade();
     vFit();
   }
@@ -3436,6 +3604,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     const o = RUGS[V.i];
     V.rz = w === o.w && l === o.l ? null : { w, l };
     if (V.mode === "photo") {
+      if (viewing(V.i)) phPicture();
       phApply();
       sizeUI();
       return;
@@ -3447,6 +3616,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       return;
     }
     Object.assign(V.comp.st, V.mode === "custom" ? V.cus.spot(RZ(o)) : rugSpot(V.room, RZ(o)));
+    /* close-ups are repeated more or less often on another size */
+    if (viewing(V.i)) V.comp.rug(V.i);
     vPlace();
     vFit();
     sizeUI();
@@ -3547,7 +3718,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     const u = URL.createObjectURL(f);
     V.photo = u;
     $("#vpimg").src = u;
-    $("#vprugi").src = thumbURL(V.i);
+    phPicture();
     vRoom("photo");
   };
   ["ptilt", "psize", "prot"].forEach(
@@ -3557,6 +3728,17 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
         phApply();
       }),
   );
+  /* the rug picture in "Your photo" */
+  function phPicture() {
+    const i = V.i;
+    if (!viewing(i)) {
+      $("#vprugi").src = thumbURL(i);
+      return;
+    }
+    viewCanvas(RZ(RUGS[i])).then((c) => {
+      if (V.i === i) $("#vprugi").src = c ? c.toDataURL("image/webp", 0.9) : thumbURL(i);
+    });
+  }
   function phApply() {
     const r = RUGS[V.i],
       p = V.ph,
@@ -3751,6 +3933,17 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   openPath(true);
   document.documentElement.classList.add("ready");
   /* the admin panel's live preview: opens straight in a room or in the showroom, on the rug being edited */
+  if (startPath === "room")
+    window.TRG_PREVIEW = (d) => {
+      /* the admin changed something: same room, same place, new picture and size */
+      Object.assign(RUGS[0], toItem(d, 0));
+      [RIM, TI, TIM, bigCache].forEach((c) => delete c[0]);
+      if (bigQ.includes(0)) bigQ.splice(bigQ.indexOf(0), 1);
+      V.rz = null;
+      BROKEN.clear();
+      vRug(0, true);
+      drawViews();
+    };
   if (startPath === "room") openViz(0, RUGS[0].l / RUGS[0].w >= 2.8 && hallFits(RUGS[0]) ? "hallway" : "living");
   if (startPath === "showroom") openShowroom(null, 0);
 }

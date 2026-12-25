@@ -69,11 +69,6 @@ export default function OurRugs({ images, rugs, maxLength, page }: SiteProps) {
             />
           ))}
         </div>
-        {rugs.some((r) => r.samplePicture) && (
-          <p style={{ fontSize: "13px", color: "var(--mute)", margin: "50px 0 0" }}>
-            These rug pictures are illustrations, to be replaced with photographs of the real rugs.
-          </p>
-        )}
       </div>
       <div className="sec" />
     </section>
