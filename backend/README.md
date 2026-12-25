@@ -42,8 +42,48 @@ It runs on http://localhost:4000. Start the frontend too; visitors and admins on
 - `src/database`: connection, table changes, first content
 - `seed`: the 30 rugs the website started with
 
-## Going live
+## Going live (Ubuntu, Nginx, PM2)
 
-1. On the server: `npm install`, `npm run setup`, `npm run build`, then keep `npm start` running (for example with pm2).
-2. In `.env` set `COOKIE_SECURE=true` once the site has https.
-3. Point the domain at the frontend (port 3000) only. Port 4000 should not be open to the internet.
+One domain: Nginx sends `/api/` and `/uploads/` to this backend and everything else to the frontend.
+
+```
+sudo -u postgres createuser -P rugs_app
+sudo -u postgres createdb -O rugs_app tribal_rugs
+
+cd backend
+npm ci --include=dev
+npm run setup          # website address: https://..., backend port: 4110
+npm run build
+pm2 start dist/main.js --name rugs-backend --cwd "$PWD"
+
+cd ../frontend
+echo "BACKEND_URL=http://127.0.0.1:4110" > .env
+npm ci --include=dev
+npm run build
+pm2 start node_modules/next/dist/bin/next --name rugs-frontend --cwd "$PWD" -- start -H 127.0.0.1 -p 3110
+pm2 save
+```
+
+```nginx
+server {
+    listen 80;
+    server_name rugs.example.com;
+    client_max_body_size 30m;   # photos up to 25 MB
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location /api/        { proxy_pass http://127.0.0.1:4110; }
+    location ^~ /uploads/ { proxy_pass http://127.0.0.1:4110; }
+    location /            { proxy_pass http://127.0.0.1:3110; }
+}
+```
+
+No slash after the port in `proxy_pass`: the backend expects the full path, `/api` included.
+
+- Table changes run by themselves each time the backend starts.
+- Run one copy of the backend (PM2 fork mode, not cluster).
+- Back up the database and the `uploads` folder. Neither is on GitHub.

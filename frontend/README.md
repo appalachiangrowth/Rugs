@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-If the backend is not on http://localhost:4000, copy `.env.example` to `.env` and change `BACKEND_URL`.
+If the backend is not on http://127.0.0.1:4000, copy `.env.example` to `.env` and change `BACKEND_URL`.
 
 ## Folders
 
@@ -29,4 +29,4 @@ If the backend is not on http://localhost:4000, copy `.env.example` to `.env` an
 
 ## Going live
 
-`npm install`, `npm run build`, then keep `npm start` running (port 3000), with the domain pointing to it.
+The full steps for both folders are in `../backend/README.md`. Set `BACKEND_URL` in `.env` before `npm run build`. The port is chosen when it starts: `next start -H 127.0.0.1 -p 3110`.

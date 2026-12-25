@@ -3,6 +3,7 @@ node_modules
 .next
 out
 next-env.d.ts
+AGENTS.md
 *.tsbuildinfo
 
 # settings and secret keys (only the sample file goes to GitHub)

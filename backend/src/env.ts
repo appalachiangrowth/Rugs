@@ -1,7 +1,9 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { join, resolve } from "path";
 
 export const ROOT = resolve(__dirname, "..");
+/* always this folder's own .env, wherever the program is started from (PM2 may start it from anywhere) */
+config({ path: join(ROOT, ".env"), quiet: true });
 
 const need = (key: string) => {
   const v = process.env[key];
@@ -12,6 +14,10 @@ const need = (key: string) => {
 export const env = {
   get port() {
     return Number(process.env.PORT || 4000);
+  },
+  /** 127.0.0.1 keeps the backend private to this machine; visitors reach it through the website's address */
+  get host() {
+    return process.env.HOST || "127.0.0.1";
   },
   get databaseUrl() {
     return need("DATABASE_URL");

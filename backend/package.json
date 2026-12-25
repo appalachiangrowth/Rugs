@@ -2,6 +2,9 @@
   "name": "tribal-rugs-backend",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "setup": "nest build && node dist/setup.js",
     "admin": "nest build && node dist/setup.js --admin",

@@ -18,6 +18,14 @@ async function ask(question: string, fallback = "") {
 }
 
 async function makeDatabase(address: string) {
+  /* nothing to make if the database is already there (on a server it often is) */
+  const ready = new Client({ connectionString: address });
+  try {
+    await ready.connect();
+    return await ready.end();
+  } catch (e) {
+    if ((e as { code?: string }).code !== "3D000") throw e;
+  }
   const url = new URL(address);
   const name = decodeURIComponent(url.pathname.slice(1));
   url.pathname = "/postgres";
@@ -36,12 +44,18 @@ async function makeEnv() {
   const password = await ask("  Password");
   const name = await ask("  Name for the new database", "tribal_rugs");
   if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new Error("Use only small letters, numbers and _ for the database name.");
+  console.log("\nWebsite\n");
+  const site = await ask("  Address of the website", "http://localhost:3000");
+  if (!/^https?:\/\/[^/\s]+\/?$/.test(site)) throw new Error("The address should look like https://www.example.com");
+  const backendPort = await ask("  Port for the backend", "4000");
+  if (!/^\d{4,5}$/.test(backendPort)) throw new Error("The port should be a number such as 4000.");
   const e = encodeURIComponent;
   const url = `postgres://${e(user)}:${e(password)}@${host}:${port}/${name}`;
   await makeDatabase(url);
   writeFileSync(
     FILE,
-    `PORT=4000\nDATABASE_URL=${url}\nJWT_SECRET=${randomBytes(48).toString("hex")}\nUPLOADS_DIR=uploads\nCOOKIE_SECURE=false\n`,
+    `PORT=${backendPort}\nHOST=127.0.0.1\nDATABASE_URL=${url}\nJWT_SECRET=${randomBytes(48).toString("hex")}\nUPLOADS_DIR=uploads\nCOOKIE_SECURE=${site.startsWith("https:")}\n`,
+    { mode: 0o600 },
   );
   console.log("\n  Database is ready and .env is saved.");
 }
@@ -72,7 +86,7 @@ async function main() {
     await users.save(user);
   }
   await db.destroy();
-  console.log("\nAll done. Start the backend with:  npm run dev\n");
+  console.log("\nAll done. Start the backend with:  npm run dev  (on a server: npm run build, then npm start)\n");
 }
 
 main()
