@@ -1,0 +1,25 @@
+import type { NextConfig } from "next";
+
+/* The website, the admin panel (/admin) and the backend all live on one address:
+   /api and /uploads are passed on to the NestJS backend. */
+const backend = process.env.BACKEND_URL || "http://localhost:4000";
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  turbopack: { root: __dirname },
+  async rewrites() {
+    return [
+      { source: "/api/:path*", destination: `${backend}/api/:path*` },
+      { source: "/uploads/:path*", destination: `${backend}/uploads/:path*` },
+    ];
+  },
+  async headers() {
+    return [
+      { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      { source: "/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+    ];
+  },
+};
+
+export default config;

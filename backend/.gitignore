@@ -1,0 +1,15 @@
+# installed packages and build output
+node_modules
+dist
+
+# passwords and secret keys (only the sample file goes to GitHub)
+.env*
+!.env.example
+
+# pictures uploaded in the admin panel
+uploads
+
+# logs and system files
+*.log
+.DS_Store
+Thumbs.db
