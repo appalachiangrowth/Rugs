@@ -1,7 +1,20 @@
 /* Finds a rug in a photo of a room and turns it into a flat, straight picture. Parts that are outside the photo, hidden or too
    far away to be sharp are taken from the matching place in the rug's other quarters, because a rug is woven in mirrored quarters.
    This file is the same in backend/src/images and frontend/src/lib. */
-import { assemble, evenLight, findSpot, look, pastFringe, scale, type Look, type Part, type Pic, type Spot } from "./compose";
+import {
+  alike,
+  assemble,
+  evenLight,
+  findSpot,
+  look,
+  pastFringe,
+  scale,
+  type Look,
+  type Part,
+  type PartTag,
+  type Pic,
+  type Spot,
+} from "./compose";
 
 /** top left, top right, bottom right, bottom left of the rug; 0 to 1 is inside the photo, corners may lie outside it */
 export type Quad = Spot[];
@@ -898,7 +911,15 @@ function squareUp(p: Pic, spot: Spot, kind: "corner" | "border"): Pic {
  * spot is the point of the photo that belongs to the middle of the rug, to its corner or to its outer edge.
  * A photo that doesn't match is left out. Returns how well it matched: 1 = the same.
  */
-export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corner" | "border", inset: number): number {
+export function sharpen(
+  rug: Pic,
+  photo: Pic,
+  spot: Spot,
+  kind: "centre" | "corner" | "border",
+  inset: number,
+  /** least: how well it has to match; share: the part of the rug's width that the photo shows, when that is known already */
+  want: { least: number; share?: number },
+): { match: number; share: number } {
   const top = Math.round(rug.h * inset),
     B = rug.h - 2 * top,
     k = 110 / rug.w,
@@ -906,13 +927,15 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
     small = scale(body, rug.w * k, B * k),
     even = kind === "centre" ? evenLight(photo) : squareUp(photo, spot, kind),
     base = scale(even, 220, (220 * even.h) / even.w),
-    least = kind === "corner" ? 0.38 : 0.5,
     most = kind === "centre" ? 1 : 0.62;
   let best = { v: 0, z: 0, w: 0, h: 0, x: 0, y: 0 };
   /* first on a tiny copy, then around the best place on a larger one. Sizes are always those of the larger copy */
   const tiny = scale(body, rug.w * k * 0.5, B * k * 0.5),
     look = scale(even, 110, (110 * even.h) / even.w);
+  const cut = even.w / (kind === "border" && Math.min(spot.y, 1 - spot.y) < Math.min(spot.x, 1 - spot.x) ? photo.h : photo.w),
+    fixed = want.share ? want.share * cut * small.w : 0;
   const test = (w: number, h: number, places: [number, number][], quick: boolean) => {
+    if (fixed && Math.abs(Math.log(w / fixed)) > 0.05) return;
     if (w < 20 || h < 20 || w > small.w * most || h > small.h * (kind === "border" ? 0.8 : most)) return;
     const m = quick ? 0.5 : 1,
       q = scale(quick ? look : base, w * m, h * m);
@@ -923,7 +946,7 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
       if (v > best.v) best = { v, z, w, h, x, y };
     }
   };
-  for (let w = 20; w < small.w; w *= 1.06)
+  for (let w = fixed || 20; w < small.w; w *= fixed ? 99 : 1.06)
     for (const s of kind === "centre" ? [0.8, 0.9, 1, 1.12, 1.25, 1.4, 1.6] : [0.85, 0.92, 1, 1.08, 1.17]) {
       const h = (w * base.h * s) / base.w,
         places: [number, number][] = [];
@@ -932,7 +955,7 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
       else for (let y = 0; y + h < small.h; y += 3) places.push([0, y]);
       test(w, h, places, true);
     }
-  if (!best.z) return 0;
+  if (!best.z) return { match: 0, share: 0 };
   for (let n = 0; n < 2; n++) {
     const b = best;
     best = { ...best, v: 0 };
@@ -944,7 +967,9 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
         test(b.w * a, b.h * a * s, places, false);
       }
   }
-  if (best.z < least) return best.z;
+  /* how much of the rug's width the whole photo shows */
+  const share = best.w / small.w / cut;
+  if (best.z < want.least) return { match: best.z, share };
   /* the real thing, softly blended, with the light of the picture below */
   const full = scale(even, best.w / k, best.h / k),
     x0 = Math.round(best.x / k),
@@ -962,9 +987,9 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
         }
       return t.map((v) => v / Math.max(1, n));
     },
-    want = mean(body, x0, y0),
+    below = mean(body, x0, y0),
     have = mean(full, 0, 0),
-    gain = want.map((v, c) => Math.min(1.4, Math.max(0.7, v / (have[c] + 1)))),
+    gain = below.map((v, c) => Math.min(1.4, Math.max(0.7, v / (have[c] + 1)))),
     soft = Math.min(full.w, full.h) * 0.2;
   for (const n of kind === "centre" ? [0] : [0, 1, 2, 3])
     for (let y = 0; y < full.h; y++)
@@ -988,7 +1013,7 @@ export function sharpen(rug: Pic, photo: Pic, spot: Spot, kind: "centre" | "corn
           i = (y * full.w + x) * 4;
         for (let c = 0; c < 3; c++) rug.d[o + c] = rug.d[o + c] * (1 - t) + full.d[i + c] * gain[c] * t;
       }
-  return best.z;
+  return { match: best.z, share };
 }
 
 /** what a photo shows. A view of the room, or of the whole rug, is recognised by three or four sides of the rug lying in the photo */
@@ -1012,6 +1037,184 @@ export function recognise(p: Pic): Look {
   return seen.tag === "cover" ? { ...seen, tag: "angle" } : seen;
 }
 
+/** a corner photo that was held a little askew: turned so that its corner is at the top left and both edges of the rug run straight */
+export function level(part: Part): Part {
+  const spot = part.spot ?? findSpot(part.pic, "corner")!,
+    { w, h } = part.pic,
+    fx = spot.x > 0.5,
+    fy = spot.y > 0.5,
+    sx = Math.round((fx ? 1 - spot.x : spot.x) * w),
+    sy = Math.round((fy ? 1 - spot.y : spot.y) * h),
+    at = (x: number, y: number) =>
+      (Math.min(h - 1, Math.max(0, fy ? h - 1 - y : y)) * w + Math.min(w - 1, Math.max(0, fx ? w - 1 - x : x))) * 4,
+    { d } = part.pic;
+  /** how far the edge moves inwards per pixel along it, and where it is at the corner */
+  const edge = (upright: boolean): [number, number] => {
+    const near = upright ? sx : sy,
+      other = upright ? sy : sx,
+      len = upright ? h : w,
+      wide = upright ? w : h,
+      reach = Math.round(wide * 0.06),
+      p = (t: number, e: number) => (upright ? at(e, t) : at(t, e));
+    if (near < wide * 0.015) return [0, near];
+    /* the colours outside (floor, fringe) and those of the outermost band of the rug */
+    const mean = (from: number, to: number) => {
+      const m = [0, 0, 0];
+      let n = 0;
+      for (let t = other + 5; t < len - 2; t += 5)
+        for (let e = Math.max(0, from); e < to; e++) {
+          for (let c = 0; c < 3; c++) m[c] += d[p(t, e) + c];
+          n++;
+        }
+      return m.map((v) => v / Math.max(1, n));
+    };
+    const out = mean(near - reach, near - Math.round(wide * 0.02)),
+      inn = mean(near + Math.round(wide * 0.006), near + Math.round(wide * 0.022));
+    const ts: number[] = [],
+      es: number[] = [];
+    for (let t = other + Math.round(len * 0.02); t < len - 4; t += Math.max(1, Math.round(len / 160))) {
+      let best = 0,
+        sum = 0,
+        where = near;
+      /* from outside to inside: the last place that still looks like the floor or the fringe */
+      for (let e = Math.max(0, near - reach); e < near + reach; e++) {
+        const o = p(t, e);
+        let a = 0,
+          b = 0;
+        for (let c = 0; c < 3; c++) {
+          a += Math.abs(d[o + c] - inn[c]);
+          b += Math.abs(d[o + c] - out[c]);
+        }
+        sum += Math.max(-120, Math.min(120, a - b));
+        if (sum > best) {
+          best = sum;
+          where = e + 1;
+        } else if (sum < best - wide * 0.006 * 100) break;
+      }
+      ts.push(t - other);
+      es.push(where);
+    }
+    const slopes: number[] = [];
+    for (let i = 0; i < ts.length; i++)
+      for (let j = i + 12; j < ts.length; j += 5) slopes.push((es[j] - es[i]) / (ts[j] - ts[i]));
+    if (slopes.length < 30) return [0, near];
+    const mid = (v: number[]) => v.sort((x, y) => x - y)[Math.floor(v.length / 2)],
+      k = mid(slopes);
+    return Math.abs(k) > 0.06 ? [0, near] : [k, mid(es.map((e, i) => e - k * ts[i]))];
+  };
+  const [kx, x0] = edge(true),
+    [ky, y0] = edge(false),
+    pad = Math.round(Math.max(w, h) * 0.004),
+    o: Pic = {
+      w: w - Math.round(x0 + Math.max(0, kx * h)) - pad * 2,
+      h: h - Math.round(y0 + Math.max(0, ky * w)) - pad * 2,
+      d: new Uint8ClampedArray(0),
+    };
+  o.d = new Uint8ClampedArray(o.w * o.h * 4);
+  for (let y = 0; y < o.h; y++)
+    for (let x = 0; x < o.w; x++) {
+      const i = at(Math.round(x + pad + x0 + kx * y), Math.round(y + pad + y0 + ky * x)),
+        t = (y * o.w + x) * 4;
+      for (let c = 0; c < 4; c++) o.d[t + c] = d[i + c];
+    }
+  /* the fringe can be on either of the two edges */
+  const e = pastFringe(o, [0, 0, 1, 1], 1, 1.3),
+    f = pastFringe(o, [0, 0, 1, 1], 0, 1.3),
+    cx = f < 0.12 ? Math.round(f * o.w) : 0,
+    cy = e < 0.12 ? Math.round(e * o.h) : 0,
+    q: Pic = { w: o.w - cx, h: o.h - cy, d: new Uint8ClampedArray((o.w - cx) * (o.h - cy) * 4) };
+  for (let y = 0; y < q.h; y++) q.d.set(o.d.subarray(((y + cy) * o.w + cx) * 4, ((y + cy) * o.w + o.w) * 4), y * q.w * 4);
+  return { ...part, pic: q, spot: { x: 0, y: 0 }, spanFt: part.spanFt ? (part.spanFt * q.w) / w : null };
+}
+
+/** compares the stripes of the border in a corner photo and in a side photo. ratio: rug width shown by the side photo / by the corner photo */
+function stripes(corner: Part, side: Part, about: number): { match: number; ratio: number } {
+  const profile = (part: Part, kind: "corner" | "border") => {
+    const spot = part.spot ?? findSpot(part.pic, kind)!,
+      up = squareUp(part.pic, spot, kind),
+      turned = kind === "border" && Math.min(spot.y, 1 - spot.y) < Math.min(spot.x, 1 - spot.x),
+      s = scale(up, 400, (400 * up.h) / up.w),
+      from = kind === "corner" ? Math.floor(s.h * 0.62) : 0,
+      out = new Float64Array(s.w * 3);
+    for (let x = 0; x < s.w; x++)
+      for (let y = from; y < s.h; y++) for (let c = 0; c < 3; c++) out[x * 3 + c] += s.d[(y * s.w + x) * 4 + c] / (s.h - from);
+    /* pixels of the profile for the whole width of the photo */
+    return { p: out, n: s.w, whole: (400 * (turned ? part.pic.h : part.pic.w)) / up.w };
+  };
+  const a = profile(corner, "corner"),
+    b = profile(side, "border"),
+    depth = borderDepth(side) * b.whole;
+  let best = { match: 0, ratio: 0 };
+  /* one step of the side profile is z steps of the corner profile */
+  const guess = (about * a.whole) / b.whole;
+  for (let z = guess * 0.86; z < guess * 1.16; z *= 1.004)
+    for (let off = -10; off <= 14; off += 1) {
+      const u: number[] = [],
+        v: number[] = [];
+      for (let x = 0; x < depth * 1.04 && x < b.n; x++) {
+        const t = x * z + off,
+          i = Math.floor(t);
+        if (i < 0 || i + 1 >= a.n) continue;
+        for (let c = 0; c < 3; c++) {
+          u.push(b.p[x * 3 + c]);
+          v.push(a.p[i * 3 + c] * (1 - t + i) + a.p[(i + 1) * 3 + c] * (t - i));
+        }
+      }
+      if (u.length < depth * 3 * 0.9) continue;
+      const m = alike(u, v) - Math.abs(off) * 0.002 - Math.abs(Math.log(z / guess)) * 0.3;
+      if (m > best.match) best = { match: m, ratio: (z * b.whole) / a.whole };
+    }
+  return best;
+}
+
+/** where the border ends in a close-up of a side or a corner, as a part of the photo's width, from the rug's edge inwards */
+function borderDepth(part: Part): number {
+  const kind = part.tag === "corner" ? "corner" : "border",
+    spot = part.spot ?? findSpot(part.pic, kind)!,
+    up = squareUp(part.pic, spot, kind),
+    turned = kind === "border" && Math.min(spot.y, 1 - spot.y) < Math.min(spot.x, 1 - spot.x),
+    s = scale(up, 260, (260 * up.h) / up.w),
+    y0 = kind === "corner" ? Math.floor(s.h * 0.6) : 0,
+    mean = new Float64Array(s.w * 3);
+  for (let x = 0; x < s.w; x++)
+    for (let y = y0; y < s.h; y++) for (let c = 0; c < 3; c++) mean[x * 3 + c] += s.d[(y * s.w + x) * 4 + c] / (s.h - y0);
+  /* border lines run straight, so they stay clear when a whole column is averaged; the field turns into an even colour */
+  const step = Array.from({ length: s.w }, (_, x) =>
+    x < 3 || x > s.w - 4 ? 0 : [0, 1, 2].reduce((t, c) => t + Math.abs(mean[(x + 2) * 3 + c] - mean[(x - 2) * 3 + c]), 0),
+  );
+  const top = step.slice().sort((a, b) => b - a)[Math.floor(s.w * 0.04)];
+  let last = 0;
+  for (let x = 0; x < s.w; x++) if (step[x] > top * 0.42) last = x;
+  return ((last + 3) / s.w) * (up.w / (turned ? part.pic.h : part.pic.w));
+}
+
+/** lays the outer part of one picture over another: deep pixels along all four sides, softly joined on the inside */
+function frame(rug: Pic, border: Pic, deep: number, inset: number) {
+  const top = Math.round(rug.h * inset),
+    B = rug.h - 2 * top,
+    soft = rug.w * 0.008;
+  for (let y = 0; y < B; y++)
+    for (let x = 0; x < rug.w; x++) {
+      const d = Math.min(x, y, rug.w - 1 - x, B - 1 - y);
+      if (d > deep + soft) continue;
+      const t = Math.min(1, (deep + soft - d) / (2 * soft)),
+        o = ((y + top) * rug.w + x) * 4;
+      for (let c = 0; c < 3; c++) rug.d[o + c] = rug.d[o + c] * (1 - t) + border.d[o + c] * t;
+    }
+}
+
+/** brings back some of the sharpness that far parts of a photo have lost */
+function crisp(p: Pic) {
+  const { w, h, d } = p,
+    r = Math.max(1, Math.round(w / 420));
+  for (let c = 0; c < 3; c++) {
+    const v = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) v[i] = d[i * 4 + c];
+    const b = blur(v, w, h, r);
+    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) d[i * 4 + c] = v[i] + (v[i] - b[i]) * 0.7;
+  }
+}
+
 export type Job = {
   /** a photo of the room or of the whole rug, with its corners */
   view?: { pic: Pic; quad: Quad } | null;
@@ -1027,9 +1230,32 @@ export type Job = {
 export function fullView({ view, parts, W, H, inset, widthFt, lengthFt }: Job): Pic {
   if (!view) return assemble(parts, W, H, inset, widthFt, lengthFt);
   const rug = straighten(view.pic, view.quad, W, H, inset);
-  for (const kind of ["border", "corner", "centre"] as const) {
-    const p = parts.find((o) => o.tag === kind);
-    if (p) sharpen(rug, p.pic, p.spot ?? findSpot(p.pic, kind)!, kind, inset);
-  }
+  crisp(rug);
+  const find = (tag: PartTag) => parts.find((o) => o.tag === tag);
+  const lay = (p: Part, least: number, share?: number) =>
+    sharpen(rug, p.pic, p.spot ?? findSpot(p.pic, p.tag)!, p.tag as "corner", inset, { least, share });
+  const found = find("corner"),
+    corner = found && level(found),
+    side = find("border");
+  /* first only looking: how large the corner and the side are, and whether both give the border the same width */
+  const NEVER = 9;
+  const c = corner && lay(corner, NEVER),
+    b = side && lay(side, NEVER),
+    bd = side ? borderDepth(side) : 0,
+    /* the same stripes in both photos tell exactly how their scales compare */
+    same = c && b && c.share && b.share ? stripes(corner!, side!, b.share / c.share) : null,
+    agree = !!same && same.match > 0.45;
+  if (corner && c && (c.match > 0.38 || (c.match > 0.27 && agree))) {
+    /* the border is the same all the way round, so it can be laid sharply along all four sides, in the size the corner shows */
+    const share = agree ? c.share * same!.ratio : undefined,
+      deep = (agree ? share! * bd : c.share * borderDepth(corner)) * W,
+      known: Part[] = [{ ...corner, spanFt: c.share * widthFt }];
+    if (side && agree) lay(side, 0.33, share);
+    lay(corner, 0);
+    if (side && share) known.push({ ...side, spanFt: share * widthFt });
+    if (deep > W * 0.04 && deep < W * 0.32) frame(rug, assemble(known, W, H, inset, widthFt, lengthFt), deep, inset);
+  } else if (side && b!.match > 0.5) lay(side, 0.5);
+  const centre = find("centre");
+  if (centre) lay(centre, 0.4);
   return rug;
 }

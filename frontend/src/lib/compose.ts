@@ -90,7 +90,7 @@ const small = (p: Pic, size: number) => {
 /* ---------- looking at a photo ---------- */
 
 /** how alike two lists of numbers are, whatever their brightness: 1 = the same, 0 = unrelated */
-function alike(a: ArrayLike<number>, b: ArrayLike<number>) {
+export function alike(a: ArrayLike<number>, b: ArrayLike<number>) {
   let ma = 0,
     mb = 0,
     ab = 0,
@@ -540,8 +540,8 @@ export function assemble(parts: Part[], W: number, H: number, inset: number, wid
       p = flipY(p);
       y = 1 - y;
     }
-    const a = Math.min(p.w - 8, Math.round(x * p.w + px * 0.045)),
-      b = Math.min(p.h - 8, Math.round(y * p.h + px * 0.045));
+    const a = Math.min(p.w - 8, Math.round(x * p.w + (x > 0.005 ? px * 0.045 : 0))),
+      b = Math.min(p.h - 8, Math.round(y * p.h + (y > 0.005 ? px * 0.045 : 0)));
     corner = crop(p, Math.max(0, a), Math.max(0, b), p.w - Math.max(0, a), p.h - Math.max(0, b));
   }
 
