@@ -587,12 +587,12 @@ function layout(p: Pic, f: Found, widthFt: number, lengthFt: number) {
       };
     let best = { q: -Infinity, a: 0, c0: 0, c1: 0 };
     for (let a = -0.4; a <= 0.4; a += 0.02)
-      for (let c0 = 0; c0 <= 0.07; c0 += 0.005)
-        for (let c1 = f.sees.near ? 0 : -0.05; c1 <= 0.05; c1 += 0.005) {
+      for (let c0 = 0; c0 <= 0.04; c0 += 0.005)
+        for (let c1 = f.sees.near ? 0 : -0.05; c1 <= 0.015; c1 += 0.005) {
           const A: (number[] | null)[] = [],
             B: (number[] | null)[] = [];
           for (let y = 0; y < D; y++) (A.push(read(a, c0, c1, y)), B.push(read(a, c0, c1, H - 1 - y)));
-          const v = sameLine(A, B) - Math.abs(a) * 0.12 - (c0 + Math.abs(c1)) * 0.6;
+          const v = sameLine(A, B) - Math.abs(a) * 0.12 - c0 * 0.6 - Math.abs(c1) * 1.5;
           if (v > best.q) best = { q: v, a, c0, c1 };
         }
     if (best.q < 0.35) best = { q: best.q, a: 0, c0: 0, c1: 0 };
@@ -656,6 +656,167 @@ function evenEnds(p: Pic, place: Place, L: number) {
   const a = curve(0),
     b = curve(1);
   return { place: ((u, v) => place(u, shift(v, [a(u), b(u)]))) as Place, fits: use.reduce((v, g) => v + g.q, 0) / use.length };
+}
+
+/**
+ * Makes the lines of the border really straight. A rug never lies quite flat, and hand-woven borders wander a little: short pieces of
+ * the border, all along it, are compared with their average and moved until they agree. In between, the rug follows smoothly.
+ */
+function trueLines(p: Pic, place: Place, L: number, upright: boolean): Place {
+  const size = 280,
+    along = Math.round(upright ? size * L : size),
+    deep = Math.round(upright ? size : size * L),
+    n = Math.round((upright ? L : 1) * 26),
+    gap = 0.036 * size,
+    K = 9,
+    half = Math.round(size * 0.038),
+    reach = Math.round(size * 0.03),
+    wide = (along / n) * 0.9,
+    /* knots across: from one edge inwards, then from the other */
+    knots = Array.from({ length: 2 * K }, (_, k) => (k < K ? gap * (k + 0.45) : deep - gap * (2 * K - 1 - k + 0.45)));
+  let move = new Float32Array(n * 2 * K),
+    /* how many knots from each edge belong to the border; the middle of the rug is never bent */
+    border = [K, K];
+  const shift = (field: Float32Array, a: number, t: number) => {
+    const x = clamp(a * n - 0.5, 0, n - 1.001),
+      i = Math.floor(x),
+      f = x - i,
+      d = t * deep;
+    let k = 0;
+    while (k < 2 * K - 2 && knots[k + 1] < d) k++;
+    const g = clamp((d - knots[k]) / (knots[k + 1] - knots[k]), 0, 1),
+      at = (j: number, m: number) => field[j * 2 * K + m];
+    return ((at(i, k) * (1 - f) + at(i + 1, k) * f) * (1 - g) + (at(i, k + 1) * (1 - f) + at(i + 1, k + 1) * f) * g) / deep;
+  };
+  const by =
+    (field: Float32Array): Place =>
+    (u, v) =>
+      upright ? place(u + shift(field, v, u), v) : place(u, v + shift(field, u, v));
+  for (let turn = 0; turn < 5; turn++) {
+    const s = draft(p, by(move), size, Math.round(size * L));
+    /* a sheet of paper on the rug says nothing about its lines */
+    for (let i = 0; i < s.ok.length; i++) {
+      const [a, b, c] = [s.d[i * 3], s.d[i * 3 + 1], s.d[i * 3 + 2]];
+      if (Math.min(a, b, c) > 165 && c >= a - 6) s.ok[i] = 0;
+    }
+    flatLight(s, 0.1);
+    const lines = Array.from({ length: n }, (_, k) => {
+      const m = ((k + 0.5) * along) / n;
+      return profile(s, Math.max(0, m - wide), Math.min(along, m + wide), upright);
+    });
+    const own = (k: number, d: number) => {
+        /* near the corners the border of the other side begins */
+        const from = Math.min(((k + 0.5) * along) / n, along - ((k + 0.5) * along) / n);
+        return Math.min(d, deep - d) < from + size * 0.01;
+      },
+      mean = Array.from({ length: deep }, (_, d) => {
+        const m = [0, 0, 0];
+        let c = 0;
+        for (let k = 0; k < n; k++) {
+          const v = lines[k][d];
+          if (!v || !own(k, d)) continue;
+          c++;
+          for (let e = 0; e < 3; e++) m[e] += v[e];
+        }
+        return c > n * 0.2 ? m.map((v) => v / c) : null;
+      }),
+      found = new Float32Array(n * 2 * K),
+      sure = new Float32Array(n * 2 * K);
+    for (let k = 0; k < n; k++)
+      for (let m = 0; m < 2 * K; m++) {
+        const c = Math.round(knots[m]);
+        if (!own(k, c) || (m < K ? m : 2 * K - 1 - m) >= border[m < K ? 0 : 1]) continue;
+        const score: number[] = [];
+        let top = -1;
+        const A: (number[] | null)[] = [];
+        for (let d = c - half; d <= c + half; d++) A.push(mean[d] ?? null);
+        for (let e = -reach; e <= reach; e++) {
+          const B: (number[] | null)[] = [];
+          for (let d = c - half; d <= c + half; d++) B.push(lines[k][d + e] ?? null);
+          const q = sameLine(A, B) - 0.006 * Math.abs(e);
+          score.push(q);
+          if (top < 0 || q > score[top]) top = score.length - 1;
+        }
+        const q = score[top];
+        if (q < 0.45 || top === 0 || top === score.length - 1) continue;
+        const a = score[top - 1],
+          b = score[top + 1],
+          bend = a + b - 2 * q;
+        found[k * 2 * K + m] = top - reach + (bend < -1e-6 ? clamp((a - b) / (2 * bend), -0.5, 0.5) : 0);
+        sure[k * 2 * K + m] = (q - 0.4) ** 1.5;
+      }
+    if (!turn) {
+      /* a line of the border is there all along the side; the edge of a medallion only for a part of it */
+      border = [0, 1].map((side) => {
+        const clear: number[] = [];
+        for (let m = 0; m < K; m++) {
+          const j = side ? 2 * K - 1 - m : m;
+          let yes = 0,
+            all = 0;
+          for (let k = 0; k < n; k++) {
+            if (!own(k, Math.round(knots[j])) || !lines[k][Math.round(knots[j])]) continue;
+            all++;
+            if (sure[k * 2 * K + j] > 0.12) yes++;
+          }
+          /* and it is the same all along: the average keeps the contrast that the single pieces have */
+          const from = Math.round(knots[j]) - half,
+            spread2 = (v: (number[] | null)[]) => {
+              const u = v.slice(Math.max(0, from), from + 2 * half + 1).filter((o) => o !== null);
+              let q = 0;
+              for (let c = 0; c < 3; c++) {
+                const e = u.reduce((x, o) => x + o[c], 0) / Math.max(1, u.length);
+                q += u.reduce((x, o) => x + (o[c] - e) ** 2, 0) / Math.max(1, u.length);
+              }
+              return q;
+            };
+          let single = 0,
+            count = 0;
+          for (let k = 0; k < n; k++) if (own(k, Math.round(knots[j]))) ((single += spread2(lines[k])), count++);
+          const same = (spread2(mean) * count) / Math.max(1, single);
+          clear.push(all > n * 0.25 && yes > all * 0.7 && same > 0.42 ? same : 0);
+        }
+        /* the last clear line is the frame round the middle of the rug */
+        for (let m = K - 1; m >= 0; m--)
+          if (clear[m] && clear[m] >= (clear[m - 1] ?? 0) && clear[m] >= (clear[m + 1] ?? 0)) return m + 1;
+        return 0;
+      });
+      /* opposite borders are equally wide */
+      const both = Math.min(...border.map((b) => b || K));
+      border = border.map((b) => (b ? both : 0));
+      for (let i = 0; i < sure.length; i++) {
+        const m = i % (2 * K);
+        if ((m < K ? m : 2 * K - 1 - m) >= border[m < K ? 0 : 1]) sure[i] = 0;
+      }
+    }
+    /* neighbours agree: a wave is longer than one piece */
+    const next = new Float32Array(n * 2 * K);
+    for (let k = 0; k < n; k++)
+      for (let m = 0; m < 2 * K; m++) {
+        let a = 0,
+          b = 0.02;
+        /* the outer edge of a rug has no short waves at all */
+        const edge = Math.min(m, 2 * K - 1 - m),
+          calm = edge < 2 ? 30 : edge < 3 ? 10 : 2.2;
+        for (let i = 0; i < n; i++)
+          for (let j = m < K ? 0 : K; j < (m < K ? K : 2 * K); j++) {
+            const w = sure[i * 2 * K + j] * Math.exp(-((i - k) ** 2) / calm - (j - m) ** 2 / 1.6);
+            a += w * found[i * 2 * K + j];
+            b += w;
+          }
+        next[k * 2 * K + m] = a / b;
+      }
+    /* inside the border the movement fades out */
+    for (let k = 0; k < n; k++)
+      for (let m = 0; m < 2 * K; m++) {
+        const side = m < K ? 0 : 1,
+          e = side ? 2 * K - 1 - m : m,
+          b = border[side];
+        if (e < b) continue;
+        next[k * 2 * K + m] = b ? next[k * 2 * K + (side ? 2 * K - b : b - 1)] * Math.max(0, 1 - (e - b + 1) / 3) : 0;
+      }
+    move = move.map((v, i) => clamp(v + next[i], -size * 0.06, size * 0.06));
+  }
+  return by(move);
 }
 
 /** a line of values without its jumps */
@@ -837,10 +998,11 @@ export function straighten(
 ): Pic | null {
   if (!found) return null;
   const { place } = layout(p, found, widthFt, lengthFt);
-  return draw(p, place, W, H, inset, found.sees.far);
+  return draw(p, place, W, H, inset, found.sees.far, lengthFt / widthFt);
 }
 
-function draw(p: Pic, place: Place, W: number, H: number, inset: number, whole: boolean): Pic {
+function draw(p: Pic, first: Place, W: number, H: number, inset: number, whole: boolean, L: number): Pic {
+  const place = [false, true, false].reduce((q, upright) => trueLines(p, q, L, upright), first);
   const top = Math.round(H * inset),
     h = H - 2 * top,
     rug: Pic = { w: W, h, d: new Uint8ClampedArray(W * h * 4) },

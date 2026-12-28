@@ -158,8 +158,25 @@ function fitting(p: Pic, known: Uint8Array, m: Mirror) {
     }
   const even = (d: Float32Array) => spread(d, sure, gw, gh, 1),
     X = even(dx),
-    Y = even(dy),
-    T = blur(sure, gw, gh, 1),
+    Y = even(dy);
+  /* the lines of the border are straight in both halves: a whole line moves together, or it would become wavy again */
+  const rim = (p.w * 0.27 * w) / p.w / step,
+    together = (d: Float32Array, rows: boolean) => {
+      const n = rows ? gh : gw,
+        m = rows ? gw : gh;
+      for (let j = 0; j < n; j++) {
+        const f = clamp((rim - Math.min(j, n - 1 - j)) / 2 + 0.5, 0, 1);
+        if (!f) continue;
+        const at = (i: number) => (rows ? j * gw + i : i * gw + j),
+          list = Array.from({ length: m }, (_, i) => at(i)).filter((i) => sure[i] > 0.2);
+        list.sort((a, b) => d[a] - d[b]);
+        const v = list.length ? d[list[list.length >> 1]] : 0;
+        for (let i = 0; i < m; i++) d[at(i)] = d[at(i)] * (1 - f) + v * f;
+      }
+    };
+  together(Y, true);
+  together(X, false);
+  const T = blur(sure, gw, gh, 1),
     at = (d: Float32Array, x: number, y: number) => {
       const u = clamp((x * w) / p.w / step - 0.5, 0, gw - 1.001),
         v = clamp((y * h) / p.h / step - 0.5, 0, gh - 1.001),
@@ -570,8 +587,8 @@ export function tidy(p: Pic, known: Uint8Array, bad: Uint8Array | null): void {
     white = (i: number) => Math.min(p.d[i * 4], p.d[i * 4 + 1], p.d[i * 4 + 2]) > 172 && p.d[i * 4 + 2] >= p.d[i * 4] - 14,
     light = (i: number) => p.d[i * 4] + p.d[i * 4 + 1] + p.d[i * 4 + 2];
   for (const [n, m, at, limit] of [
-    [w, h, (s: number, d: number) => (h - 1 - d) * w + s, 0.022 * h],
-    [w, h, (s: number, d: number) => d * w + s, 0.022 * h],
+    [w, h, (s: number, d: number) => (h - 1 - d) * w + s, 0.03 * h],
+    [w, h, (s: number, d: number) => d * w + s, 0.03 * h],
     [h, w, (s: number, d: number) => s * w + d, (bad ? 0.016 : 0.033) * w],
     [h, w, (s: number, d: number) => s * w + w - 1 - d, (bad ? 0.016 : 0.033) * w],
   ] as [number, number, (s: number, d: number) => number, number][]) {
@@ -589,16 +606,20 @@ export function tidy(p: Pic, known: Uint8Array, bad: Uint8Array | null): void {
       }
       cut[s] = k;
     }
-    /* a smooth line that leaves out nearly all of it */
-    const R = Math.round(w * 0.02),
-      top = new Float32Array(n);
-    for (let s = 0; s < n; s++) {
-      const near: number[] = [];
-      for (let e = Math.max(0, s - R); e < Math.min(n, s + R); e += 2) near.push(cut[e]);
-      near.sort((a, b) => a - b);
-      top[s] = near[Math.floor(near.length * 0.85)];
-    }
-    const line = blur(top, n, 1, R),
+    /* one straight line that leaves out nearly all of it; where the edge isn't known, it says nothing */
+    const list: number[][] = [];
+    for (let s = 0; s < n; s++) if (!bad || known[at(s, L * 2)]) list.push([s / n - 0.5, cut[s]]);
+    if (!list.length) continue;
+    const part = (from: number, to: number) => {
+        const l = list.filter((o) => o[0] >= from && o[0] < to).map((o) => o[1]);
+        l.sort((a, b) => a - b);
+        return l.length > n * 0.06 ? l[Math.floor(l.length * (bad ? 0.9 : 0.999))] : null;
+      },
+      a = part(-0.5, 0),
+      b = part(0, 0.5),
+      from = a ?? b ?? 0,
+      to = b ?? a ?? 0,
+      line = Float32Array.from({ length: n }, (_, s) => Math.max(0, from + (to - from) * ((s / n - 0.25) * 2))),
       band = L * 4,
       row = new Float32Array(band * 3),
       has = new Uint8Array(band);
