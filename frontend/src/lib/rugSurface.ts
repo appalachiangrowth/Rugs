@@ -1,8 +1,6 @@
 /* Turns any photo of a rug into a picture in the exact shape of the rug's real size.
    Used by the 3D showroom, the room views and the admin preview. The backend makes the saved picture the same way
-   (backend/src/images/flatten.ts, compose.ts and tile.ts). */
-
-import { isPart } from "./compose";
+   (backend/src/images/straighten.ts, compose.ts, flatten.ts and tile.ts). */
 
 /** the rug's length plus 4.5% fringe at each end; the 3D views count on it */
 export const FRINGE = 0.045;
@@ -13,28 +11,29 @@ export const rugShape = (w: number, l: number) => w / (l * (1 + 2 * FRINGE));
 export const TAGS = {
   cover: "Whole rug",
   centre: "Centre of the rug",
-  detail: "Field pattern / weave",
+  detail: "Close-up",
   border: "Side border",
   corner: "Corner",
-  angle: "At an angle",
+  angle: "Photo of the rug",
   room: "In a room",
 } as const;
 export type Tag = keyof typeof TAGS;
+/** how much of a rug (in feet, from side to side) a close-up usually shows */
+export const partSpan = (w: number, h: number) => (3.5 * w) / Math.max(w, h);
+
 /** the field pattern is the only part that can be shown over the whole rug on its own */
 export const isPatch = (tag: string) => tag === "detail";
 
 /**
  * How the rug's flat picture is made.
- * flat: cut out of one photo of the whole rug; view: straightened from a photo of the room, sharpened with the close-ups;
- * build: put together from photos of its parts; tile: one close-up repeated
+ * photo: the rug is found in the main photo and straightened, without help; flat: cut out of the main photo at four corners marked by
+ * hand; tile: one close-up repeated
  */
-export type Kind = "flat" | "view" | "build" | "tile";
+export type Kind = "photo" | "flat" | "tile";
 export function pictureKind(mode: string, photos: { tag: string; isCover: boolean; corners?: unknown[] | null }[]): Kind {
-  const tag = photos.find((p) => p.isCover)?.tag ?? "cover";
+  const main = photos.find((p) => p.isCover);
   if (mode === "tile") return "tile";
-  if (mode === "full" || tag === "cover") return "flat";
-  if (photos.some((p) => p.tag === "angle" && p.corners?.length === 4)) return "view";
-  return photos.some((p) => isPart(p.tag)) ? "build" : "flat";
+  return mode === "full" || (main?.tag === "cover" && main.corners?.length === 4) ? "flat" : "photo";
 }
 
 /** how often a close-up fits on the rug, from the rug's real size and the part of it that the photo shows */

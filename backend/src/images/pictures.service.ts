@@ -6,10 +6,9 @@ import sharp, { type Sharp } from "sharp";
 import { Worker } from "worker_threads";
 import { env } from "../env";
 import type { Point } from "../rugs/rug";
-import { isPart, partSpan, type Part, type PartTag } from "./compose";
+import type { Job } from "./build.worker";
 import { flatten } from "./flatten";
-import type { Job } from "./straighten";
-import { tile } from "./tile";
+import { partSpan, tile } from "./tile";
 
 export const UPLOAD = { limits: { fileSize: 25 * 1024 * 1024, files: 1 } };
 
@@ -78,47 +77,33 @@ export class PicturesService {
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }
 
-  /** makes the whole rug from a photo of the room, or from photos of its centre, field, border and corner */
-  async saveBuilt(
-    slug: string,
-    photos: { url: string; tag: string; corners: Point[] | null; spanFt: number | null }[],
-    widthFt: number,
-    lengthFt: number,
-  ) {
+  /** finds the rug in one ordinary photo, straightens it and fills in what the photo doesn't show */
+  async savePhotographed(slug: string, original: string, widthFt: number, lengthFt: number) {
     const size = rugPictureSize(widthFt, lengthFt);
-    const read = async (url: string, most: number) => {
-      const { data, info } = await sharp(this.path(url))
-        .resize({ width: most, height: most, fit: "inside", withoutEnlargement: true })
-        .ensureAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      return { w: info.width, h: info.height, d: new Uint8ClampedArray(data) };
-    };
-    const room = photos.find((p) => p.tag === "angle" && p.corners?.length === 4);
-    const parts: Part[] = [];
-    for (const p of photos.filter((p) => isPart(p.tag)))
-      parts.push({
-        pic: await read(p.url, 1600),
-        tag: p.tag as PartTag,
-        spot: p.corners?.length === 1 ? p.corners[0] : null,
-        spanFt: p.spanFt,
-      });
+    const { data: raw, info } = await sharp(this.path(original))
+      .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
     const job: Job = {
-      view: room ? { pic: await read(room.url, 2400), quad: room.corners! } : null,
-      parts,
+      pic: { w: info.width, h: info.height, d: new Uint8ClampedArray(raw) },
       W: size.width,
       H: size.height,
       inset: FRINGE / (1 + 2 * FRINGE),
       widthFt,
       lengthFt,
     };
-    const rug = await new Promise<Uint8ClampedArray>((ok, no) => {
+    const rug = await new Promise<Uint8ClampedArray | null>((ok, no) => {
       const w = new Worker(join(__dirname, "build.worker.js"), { workerData: job });
       w.once("message", ok);
       w.once("error", no);
       w.once("exit", (code) => code && no(new Error("The rug picture could not be made.")));
     });
-    const { data } = await this.encode(sharp(Buffer.from(rug.buffer), { raw: { ...size, channels: 4 } }), 88);
+    if (!rug)
+      throw new BadRequestException(
+        "We couldn't find the rug in the main photo. Please mark its four corners, or use another photo.",
+      );
+    const { data } = await this.encode(sharp(Buffer.from(rug.buffer), { raw: { ...size, channels: 4 } }), 90);
     return { imageUrl: await this.store("rugs", slug, data), imageWidth: size.width, imageHeight: size.height };
   }
 

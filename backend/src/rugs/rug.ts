@@ -1,4 +1,3 @@
-import { isPart } from "../images/compose";
 import type { Rug as RugRow, RugPhoto as PhotoRow } from "@prisma/client";
 
 export const COLLECTIONS = ["New Arrivals", "Wool", "Silk", "Tribal", "Runners"] as const;
@@ -27,16 +26,14 @@ export const MAX_PHOTOS = 12;
 
 /**
  * How the rug's flat picture is made.
- * flat: cut out of one photo of the whole rug; view: straightened from a photo of the room, sharpened with the close-ups;
- * build: put together from photos of its parts; tile: one close-up repeated
+ * photo: the rug is found in the main photo and straightened, without help; flat: cut out of the main photo at four corners marked by
+ * hand; tile: one close-up repeated
  */
-export type Kind = "flat" | "view" | "build" | "tile";
+export type Kind = "photo" | "flat" | "tile";
 export function pictureKind(mode: string, photos: { tag: string; isCover: boolean; corners?: unknown[] | null }[]): Kind {
-  const tag = photos.find((p) => p.isCover)?.tag ?? "cover";
+  const main = photos.find((p) => p.isCover);
   if (mode === "tile") return "tile";
-  if (mode === "full" || tag === "cover") return "flat";
-  if (photos.some((p) => p.tag === "angle" && p.corners?.length === 4)) return "view";
-  return photos.some((p) => isPart(p.tag)) ? "build" : "flat";
+  return mode === "full" || (main?.tag === "cover" && main.corners?.length === 4) ? "flat" : "photo";
 }
 
 export type Point = { x: number; y: number };

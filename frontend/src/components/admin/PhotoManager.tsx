@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Look } from "@/lib/compose";
 import { TAGS, type Tag } from "@/lib/rugSurface";
 import type { Point } from "@/lib/types";
 
@@ -16,12 +15,12 @@ export type Shot = {
   isCover: boolean;
   /** how much of the rug the photo shows from side to side, as typed, in the unit of the form */
   span: string;
-  /** the four corners of a whole rug, or the one point of a part */
+  /** the four corners of the rug, only when marked by hand */
   corners: Point[] | null;
-  /** what the photo seems to show; gone once the admin has chosen */
-  seen?: Look;
-  /** a view of the room: the shape of the rug for which the corners were found. Empty = set by hand */
-  found?: string;
+  /** how well the photo shows the whole rug; 0 = no rug found in it. Empty = not looked at yet */
+  seen?: number;
+  /** chosen as main photo by hand */
+  chosen?: boolean;
   error?: string;
 };
 
@@ -90,7 +89,7 @@ export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, 
           {shots.map((s, i) => (
             <li
               key={s.key}
-              className={(expert && s.isCover ? "main " : "") + (drag === s.key ? "dragged" : "")}
+              className={(s.isCover ? "main " : "") + (drag === s.key ? "dragged" : "")}
               onDragOver={(e) => {
                 if (!drag || drag === s.key) return;
                 e.preventDefault();
@@ -110,7 +109,7 @@ export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, 
               >
                 <img src={s.thumbUrl} alt={`Photo ${i + 1}: ${s.caption || TAGS[s.tag]}`} draggable={false} />
                 {!s.id && !s.error && <span className="state">Uploading…</span>}
-                {expert && s.isCover && <b>Main photo</b>}
+                {s.isCover && <b>Main photo</b>}
               </div>
               {s.error && (
                 <p className="error">
@@ -120,7 +119,15 @@ export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, 
                   </button>
                 </p>
               )}
-              {!expert && <p className="what">{s.seen === undefined && !s.id ? "Looking at the photo…" : TAGS[s.tag]}</p>}
+              {!expert && (
+                <p className="what">
+                  {s.seen === undefined && !s.id
+                    ? "Looking at the photo…"
+                    : s.isCover
+                      ? "Used for the full view"
+                      : s.caption || TAGS[s.tag]}
+                </p>
+              )}
               {expert && (
                 <>
                   {" "}
@@ -169,13 +176,13 @@ export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, 
                     </button>
                   </>
                 )}
-                {expert && !s.isCover && (
+                {!s.isCover && (
                   <button
                     type="button"
                     className="plain"
-                    onClick={() => onChange((l) => l.map((x) => ({ ...x, isCover: x.key === s.key })))}
+                    onClick={() => onChange((l) => l.map((x) => ({ ...x, isCover: x.key === s.key, chosen: x.key === s.key })))}
                   >
-                    Make main
+                    Use this one
                   </button>
                 )}
                 <button type="button" className="plain red" onClick={() => remove(s.key)} aria-label={`Delete photo ${i + 1}`}>
@@ -191,7 +198,7 @@ export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, 
           <button type="button" className={"button" + (shots.length ? "" : " main")} onClick={() => pick.current?.click()}>
             {shots.length ? "Add more photos" : "Choose photos"}
           </button>
-          <p className="muted">Choose all of them at once, or drop them here.</p>
+          <p className="muted">One photo of the whole rug is enough. More photos are shown next to it.</p>
         </div>
       )}
     </div>

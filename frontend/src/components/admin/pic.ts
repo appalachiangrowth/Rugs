@@ -10,7 +10,7 @@ export function loadPic(url: string): Promise<Pic> {
     p = new Promise<Pic>((ok, no) => {
       const im = new Image();
       im.onload = () => {
-        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)),
+        const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)),
           c = document.createElement("canvas");
         c.width = Math.round(im.naturalWidth * k);
         c.height = Math.round(im.naturalHeight * k);

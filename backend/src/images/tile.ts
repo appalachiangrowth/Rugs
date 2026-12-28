@@ -1,5 +1,8 @@
 import sharp from "sharp";
 
+/** how much of a rug (in feet, from side to side) a close-up usually shows */
+export const partSpan = (w: number, h: number) => (3.5 * w) / Math.max(w, h);
+
 /**
  * Covers a W x H picture (RGBA) with a close-up photo, at the size it has on the real rug.
  * Every second copy is mirrored, so the edges always meet. The first copy sits in the middle.

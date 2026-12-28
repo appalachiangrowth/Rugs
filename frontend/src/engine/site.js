@@ -2,8 +2,7 @@
 /* Runs the public website: menu, rug list, rug pages, 3D showroom, "See it in your room", forms.
    Started once by components/site/SiteEngine.tsx, after the flying carpet entrance. */
 import { IMG, ROOMIMG, CTHUMB, CROOM } from "./rooms";
-import { partSpan } from "../lib/compose";
-import { isPatch, surface, TAGS } from "../lib/rugSurface";
+import { isPatch, partSpan, surface, TAGS } from "../lib/rugSurface";
 
 export function startSite(data) {
   /* Small progressive path tracer (WebGL2). Scene = list of primitives + materials + one window.

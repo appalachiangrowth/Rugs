@@ -1,12 +1,18 @@
-import { findSpot, type Pic, type PartTag } from "@/lib/compose";
-import { findRug, fullView, recognise, type Job } from "@/lib/straighten";
+import type { Pic } from "@/lib/compose";
+import { findRug, straighten } from "@/lib/straighten";
+
+type Make = { pic: Pic; W: number; H: number; inset: number; widthFt: number; lengthFt: number };
 
 /* the slow work on photos, away from the page so that it never freezes */
 const jobs = {
-  look: ({ pic }: { pic: Pic }) => recognise(pic),
-  spot: ({ pic, tag }: { pic: Pic; tag: PartTag }) => findSpot(pic, tag),
-  find: ({ pic, w, l }: { pic: Pic; w: number; l: number }) => findRug(pic, w, l),
-  make: (job: Job) => fullView(job),
+  /** how well a photo shows the whole rug: 0 = no rug with floor around it; the more edges are in the photo, the better */
+  look: ({ pic }: { pic: Pic }) => {
+    const f = findRug(pic);
+    return f
+      ? f.score + (f.sees.far ? 0.6 : 0) + (f.sees.near ? 0.2 : 0) + (f.sees.left ? 0.2 : 0) + (f.sees.right ? 0.2 : 0)
+      : 0;
+  },
+  make: ({ pic, W, H, inset, widthFt, lengthFt }: Make) => straighten(pic, W, H, inset, widthFt, lengthFt),
 };
 export type Jobs = typeof jobs;
 

@@ -161,15 +161,14 @@ export class RugsService {
         const kind = pictureKind(now.repeatMode, photos);
         if (kind === "flat") this.checkCorners(cover.corners);
         if (
-          kind === "build" ||
-          kind === "view" ||
+          kind === "photo" ||
           !before.cover ||
           this.recipe(before as Rug, before.cover) !== this.recipe({ ...now, photos }, cover)
         ) {
           Object.assign(
             rug,
-            kind === "build" || kind === "view"
-              ? await this.pictures.saveBuilt(rug.slug, photos, dto.widthFt, dto.lengthFt)
+            kind === "photo"
+              ? await this.pictures.savePhotographed(rug.slug, cover.url, dto.widthFt, dto.lengthFt)
               : kind === "tile"
                 ? await this.pictures.saveTiled(rug.slug, cover.url, cover.spanFt, dto.widthFt, dto.lengthFt)
                 : await this.pictures.saveRug(rug.slug, cover.url, cover.corners!, hasFringe, dto.widthFt, dto.lengthFt),
