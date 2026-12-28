@@ -1,14 +1,17 @@
 import {
   blur,
+  alignBorder,
   clamp,
+  closeBorder,
   continueBorder,
-  coverNote,
   crisp,
   evenLight,
   findNote,
   mirror,
   patch,
   pick,
+  pickSharp,
+  sharpTwins,
   small,
   tidy,
   type Pic,
@@ -274,6 +277,9 @@ const go = (m: H, u: number, v: number): Spot => {
 
 /** phones: the photo is about as high as the distance to it */
 const FOCAL = 1.05;
+
+/** a typed shape below this part of what the photo shows can't be right, whatever the lens */
+export const TOO_SHORT = 0.6;
 
 type Place = (u: number, v: number) => Spot;
 
@@ -725,6 +731,7 @@ function trueLines(p: Pic, place: Place, L: number, upright: boolean): Place {
     for (let k = 0; k < n; k++)
       for (let m = 0; m < 2 * K; m++) {
         const c = Math.round(knots[m]);
+        if (!lines[k][Math.max(0, c - half)] || !lines[k][Math.min(deep - 1, c + half)]) continue;
         if (!own(k, c) || (m < K ? m : 2 * K - 1 - m) >= border[m < K ? 0 : 1]) continue;
         const score: number[] = [];
         let top = -1;
@@ -793,7 +800,10 @@ function trueLines(p: Pic, place: Place, L: number, upright: boolean): Place {
     for (let k = 0; k < n; k++)
       for (let m = 0; m < 2 * K; m++) {
         let a = 0,
-          b = 0.02;
+          b = 0,
+          /* where nothing can be seen, the line goes on as it does elsewhere */
+          A = 0,
+          B = 0.02;
         /* the outer edge of a rug has no short waves at all */
         const edge = Math.min(m, 2 * K - 1 - m),
           calm = edge < 2 ? 30 : edge < 3 ? 10 : 2.2;
@@ -802,8 +812,11 @@ function trueLines(p: Pic, place: Place, L: number, upright: boolean): Place {
             const w = sure[i * 2 * K + j] * Math.exp(-((i - k) ** 2) / calm - (j - m) ** 2 / 1.6);
             a += w * found[i * 2 * K + j];
             b += w;
+            const far = sure[i * 2 * K + j] * Math.exp(-((i - k) ** 2) / 60 - (j - m) ** 2 / 1.6);
+            A += far * found[i * 2 * K + j];
+            B += far;
           }
-        next[k * 2 * K + m] = a / b;
+        next[k * 2 * K + m] = (a + 0.12 * (A / B)) / (b + 0.12);
       }
     /* inside the border the movement fades out */
     for (let k = 0; k < n; k++)
@@ -815,6 +828,14 @@ function trueLines(p: Pic, place: Place, L: number, upright: boolean): Place {
         next[k * 2 * K + m] = b ? next[k * 2 * K + (side ? 2 * K - b : b - 1)] * Math.max(0, 1 - (e - b + 1) / 3) : 0;
       }
     move = move.map((v, i) => clamp(v + next[i], -size * 0.06, size * 0.06));
+    /* neighbouring lines never come much closer to each other or drift much apart */
+    for (let k = 0; k < n; k++)
+      for (let e = K - 2; e >= 0; e--)
+        for (const [m, in1] of [
+          [e, e + 1],
+          [2 * K - 1 - e, 2 * K - 2 - e],
+        ])
+          move[k * 2 * K + m] = clamp(move[k * 2 * K + m], move[k * 2 * K + in1] - gap * 0.3, move[k * 2 * K + in1] + gap * 0.3);
   }
   return by(move);
 }
@@ -848,39 +869,60 @@ function invert(m: H): H {
   ];
 }
 
+/** the floor as a plane under the camera; u across the rug (0..1), t along it in rug widths, 0 at the near end of the photo */
+function floorOf(q: Lines, ratio: number, F: number) {
+  const V = meet(line([q.l0, 0], [q.l1, 1]), line([q.r0, 0], [q.r1, 1])),
+    vec = (x: number, y: number) => [(x - 0.5) / F, ((y - 0.5) * ratio) / F, 1],
+    dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    unit = (a: number[]) => a.map((v) => v / Math.hypot(...a)),
+    away = unit(vec(V.x, V.y)),
+    tilt = Math.atan2(-(V.y - 0.5) * ratio, F),
+    n0 = [0, Math.cos(tilt), Math.sin(tilt)],
+    n = unit(n0.map((v, i) => v - dot(n0, away) * away[i]));
+  let side = unit(cross(n, away));
+  if (side[0] < 0) side = side.map((v) => -v);
+  const on = (x: number, y: number) => {
+      const v = vec(x, y),
+        k = 1 / dot(n, v);
+      return [dot(v, side) * k, dot(v, away) * k];
+    },
+    y = 0.8,
+    a0 = on(q.l0 + (q.l1 - q.l0) * y, y)[0],
+    width = on(q.r0 + (q.r1 - q.r0) * y, y)[0] - a0,
+    base = on(0.5, 1)[1];
+  return (u: number, t: number): Spot => {
+    const a = a0 + u * width,
+      b = base + t * width,
+      v = n.map((c, i) => c + a * side[i] + b * away[i]);
+    return { x: 0.5 + (v[0] / v[2]) * F, y: 0.5 + ((v[1] / v[2]) * F) / ratio };
+  };
+}
+
+/** how many times longer than wide the rug is, as far as the photo shows it; whole: both ends are in the photo */
+export function shapeOf(p: Pic, { lines, sees }: Found): { long: number; whole: boolean } {
+  const ratio = p.h / p.w,
+    g = floorOf(lines, ratio, (FOCAL * Math.min(p.w, p.h)) / p.w),
+    /* where the line along the middle of the rug crosses a height in the photo */
+    at = (y: number) => {
+      let [a, b] = [-0.5, 12];
+      for (let k = 0; k < 40; k++) {
+        const m = (a + b) / 2;
+        if (g(0.5, m).y > y) a = m;
+        else b = m;
+      }
+      return (a + b) / 2;
+    },
+    far = sees.far ? (lines.t0 + lines.t1) / 2 : 0.004,
+    near = sees.near ? (lines.b0 + lines.b1) / 2 : 1;
+  return { long: at(far) - at(near), whole: sees.far && sees.near };
+}
+
 /** the rug goes on outside the photo: its long sides show the direction, its own pattern the rest */
 function open(p: Pic, f: Found, lines: Lines, real: Place | ((s: Spot) => Spot), widthFt: number, lengthFt: number) {
   const ratio = p.h / p.w,
     long = Math.min(p.w, p.h) / p.w,
     F = FOCAL * long;
-  /** the floor as a plane under the camera; u across the rug (0..1), t along it in rug widths, 0 at the near end of the photo */
-  const floor = (q: Lines) => {
-    const V = meet(line([q.l0, 0], [q.l1, 1]), line([q.r0, 0], [q.r1, 1])),
-      vec = (x: number, y: number) => [(x - 0.5) / F, ((y - 0.5) * ratio) / F, 1],
-      dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-      unit = (a: number[]) => a.map((v) => v / Math.hypot(...a)),
-      away = unit(vec(V.x, V.y)),
-      tilt = Math.atan2(-(V.y - 0.5) * ratio, F),
-      n0 = [0, Math.cos(tilt), Math.sin(tilt)],
-      n = unit(n0.map((v, i) => v - dot(n0, away) * away[i]));
-    let side = unit(cross(n, away));
-    if (side[0] < 0) side = side.map((v) => -v);
-    const on = (x: number, y: number) => {
-        const v = vec(x, y),
-          k = 1 / dot(n, v);
-        return [dot(v, side) * k, dot(v, away) * k];
-      },
-      y = 0.8,
-      a0 = on(q.l0 + (q.l1 - q.l0) * y, y)[0],
-      width = on(q.r0 + (q.r1 - q.r0) * y, y)[0] - a0,
-      base = on(0.5, 1)[1];
-    return (u: number, t: number): Spot => {
-      const a = a0 + u * width,
-        b = base + t * width,
-        v = n.map((c, i) => c + a * side[i] + b * away[i]);
-      return { x: 0.5 + (v[0] / v[2]) * F, y: 0.5 + ((v[1] / v[2]) * F) / ratio };
-    };
-  };
+  const floor = (q: Lines) => floorOf(q, ratio, F);
   let q = lines;
   const W = 72,
     L = lengthFt / widthFt;
@@ -963,23 +1005,33 @@ function open(p: Pic, f: Found, lines: Lines, real: Place | ((s: Spot) => Spot),
       if (z > fits) ((fits = z), (hidden = k / 200));
     }
   if (fits < 0.3) hidden = 0;
+  /*
+   * A runner is very small in the far half of the photo, and when the photo shows more rug than the typed size has room for, the far end
+   * can't be right: then the far half is laid out like the near one.
+   */
+  const nearHalf = L > 2.5 || L < (shapeOf(p, f).long + hidden) * TOO_SHORT;
   /* the middle of the rug: there the pattern turns round */
   const H = Math.round(W * (L + 0.4)),
     all = flatLight(draft(small(p, 220), (u, w) => g(u, (1 - w) * (L + 0.4) - hidden), W, H));
   let mid = L / 2,
-    turn = -1;
-  for (let m = (L / 2) * 0.86; m <= (L / 2) * 1.14; m += 0.5 / W) {
+    turn = -1,
+    close = -1,
+    mid2 = mid;
+  const range = nearHalf ? Math.min(0.3, 0.32 / L) : 0.14;
+  for (let m = (L / 2) * (1 - range); m <= (L / 2) * (1 + range); m += 0.5 / W) {
     const at = 2 * (H - m * W),
       r = alike(all, (x, y) => [x, Math.round(at - y - 1)]);
     /* a match over much of the rug says more than one over a narrow strip */
     const z = r.n < 0.12 ? -1 : r.q * Math.min(1, Math.sqrt(r.n / 0.5)) - Math.abs(m / (L / 2) - 1) * 0.4;
     if (z > turn) ((turn = z), (mid = m));
+    if (z > close && Math.abs(m / (L / 2) - 1) < 0.045) ((close = z), (mid2 = m));
   }
-  if (turn < 0.18) mid = L / 2;
+  if (turn < 0.18) mid = close > 0.08 ? mid2 : L / 2;
   const stretch = mid / (L / 2);
   return {
-    place: ((u, w) => (real as (s: Spot) => Spot)(g(u, (1 - w) * L * stretch - hidden))) as Place,
-    extra: { lean, hidden, fits, mid, turn, half: L / 2, sym: v, q },
+    place: ((u, w) =>
+      nearHalf && w < 0.5 ? { x: -1, y: -1 } : (real as (s: Spot) => Spot)(g(u, (1 - w) * L * stretch - hidden))) as Place,
+    extra: { lean, hidden, fits, mid, turn, close, mid2, half: L / 2, sym: v, q },
   };
 }
 
@@ -1021,7 +1073,7 @@ function draw(p: Pic, first: Place, W: number, H: number, inset: number, whole: 
         b = at((x + 1.5) / W, (y + 0.5) / h),
         e = at((x + 0.5) / W, (y + 1.5) / h);
       rug.d[i * 4 + 3] = 255;
-      if (a.x < 0.002 || a.y < 0.002 || a.x > 0.998 || a.y > 0.998) continue;
+      if (a.x < 0.005 || a.y < 0.005 || a.x > 0.995 || a.y > 0.995) continue;
       /* photo pixels for one pixel of the picture: many near the camera, few at the far end */
       const sx = Math.hypot((b.x - a.x) * p.w, (b.y - a.y) * p.h),
         sy = Math.hypot((e.x - a.x) * p.w, (e.y - a.y) * p.h),
@@ -1035,7 +1087,7 @@ function draw(p: Pic, first: Place, W: number, H: number, inset: number, whole: 
             v = (j + 0.5) / ny - 0.5,
             X = (a.x + (b.x - a.x) * u + (e.x - a.x) * v) * p.w - 0.5,
             Y = (a.y + (b.y - a.y) * u + (e.y - a.y) * v) * p.h - 0.5;
-          if (!pick(p, null, X, Y, c)) continue;
+          if (!pickSharp(p, X, Y, c)) continue;
           n++;
           for (let q = 0; q < 3; q++) sum[q] += c[q];
         }
@@ -1050,20 +1102,24 @@ function draw(p: Pic, first: Place, W: number, H: number, inset: number, whole: 
   tidy(rug, known, floor);
   const across = { h: true, v: false },
     along = { h: false, v: true };
+  /* what the photo doesn't show: first what the other half of the rug shows */
   if (!whole) {
-    /* the rug goes on outside the photo: first what its other half shows */
     mirror(rug, known, across, vague);
     mirror(rug, known, along, vague);
   }
-  continueBorder(rug, known, vague);
+  alignBorder(rug, known, vague);
+  closeBorder(rug, known, vague, whole);
+  if (!known.every((v) => v)) continueBorder(rug, known, vague);
   /* the far end is small in the photo and gets blurred: the same pattern is there, large and sharp, at the near end */
   mirror(rug, known, along, vague, true);
   mirror(rug, known, across, vague, true);
   mirror(rug, known, { h: true, v: true }, vague);
+  const soft = vague.slice();
+  sharpTwins(rug, vague);
   tidy(rug, known, null);
   patch(rug, known);
   evenLight(rug);
-  crisp(rug, far);
+  crisp(rug, far, soft);
   return framed(rug, W, H, top);
 }
 

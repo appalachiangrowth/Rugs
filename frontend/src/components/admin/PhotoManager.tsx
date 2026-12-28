@@ -19,6 +19,8 @@ export type Shot = {
   corners: Point[] | null;
   /** how well the photo shows the whole rug; 0 = no rug found in it. Empty = not looked at yet */
   seen?: number;
+  /** how many times longer than wide the rug looks; whole: both ends are in the photo */
+  shape?: { long: number; whole: boolean };
   /** chosen as main photo by hand */
   chosen?: boolean;
   error?: string;

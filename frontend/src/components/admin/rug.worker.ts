@@ -1,5 +1,5 @@
 import type { Pic } from "@/lib/compose";
-import { findRug, straighten } from "@/lib/straighten";
+import { findRug, shapeOf, straighten } from "@/lib/straighten";
 
 type Make = { pic: Pic; W: number; H: number; inset: number; widthFt: number; lengthFt: number };
 
@@ -8,9 +8,12 @@ const jobs = {
   /** how well a photo shows the whole rug: 0 = no rug with floor around it; the more edges are in the photo, the better */
   look: ({ pic }: { pic: Pic }) => {
     const f = findRug(pic);
-    return f
-      ? f.score + (f.sees.far ? 0.6 : 0) + (f.sees.near ? 0.2 : 0) + (f.sees.left ? 0.2 : 0) + (f.sees.right ? 0.2 : 0)
-      : 0;
+    if (!f) return { seen: 0 };
+    const { far, near, left, right } = f.sees;
+    return {
+      seen: f.score + (far ? 0.6 : 0) + (near ? 0.2 : 0) + (left ? 0.2 : 0) + (right ? 0.2 : 0),
+      shape: shapeOf(pic, f),
+    };
   },
   make: ({ pic, W, H, inset, widthFt, lengthFt }: Make) => straighten(pic, W, H, inset, widthFt, lengthFt),
 };

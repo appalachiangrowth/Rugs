@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FRINGE, partSpan, pictureKind, rugShape, surface, TAGS, type Tag } from "@/lib/rugSurface";
+import { TOO_SHORT } from "@/lib/straighten";
 import { loadPic, work } from "./pic";
 import { COLLECTIONS, type AdminPhoto, type AdminRug, type Point, type Rug, type Unit } from "@/lib/types";
 import { api, errorText } from "./api";
@@ -155,8 +156,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
   async function look(key: string, url: string) {
     const pic = await loadPic(url).catch(() => null),
       /* a photo that this browser can't open is left to the server */
-      seen = pic ? await work("look", { pic }).catch(() => 0) : 0.01;
-    setShots((all) => sorted(all.map((s) => (s.key === key ? { ...s, seen } : s))));
+      found: Pick<Shot, "seen" | "shape"> = pic ? await work("look", { pic }).catch(() => ({ seen: 0 })) : { seen: 0.01 };
+    setShots((all) => sorted(all.map((s) => (s.key === key ? { ...s, ...found } : s))));
   }
   /* rugs saved earlier: look at their photos again, so that saving gives them the best picture */
   const first = useRef(true);
@@ -284,7 +285,15 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
   /* how the marked shape compares with the size that was typed */
   let hint = "";
   if (sized && w > l * 1.05) hint = "The width is usually the shorter side. Please check that width and length are not swapped.";
-  else if (img && sized && kind === "flat" && goodCorners(corners)) {
+  else if (sized && kind === "photo" && cover?.shape) {
+    /* lenses differ, so only a size that can't be right is mentioned */
+    const { long, whole } = cover.shape,
+      typed = `${f.width} × ${f.length} ${f.unit}`;
+    if (l / w < long * TOO_SHORT)
+      hint = `The rug in the photo looks much longer and narrower than ${typed}. Please check the size: with a wrong size the picture can't show the real rug.`;
+    else if (whole && l / w > long * 1.25)
+      hint = `The rug in the photo looks shorter and wider than ${typed}. Please check the size: with a wrong size the picture can't show the real rug.`;
+  } else if (img && sized && kind === "flat" && goodCorners(corners)) {
     const side = (a: Point, b: Point) => Math.hypot((a.x - b.x) * img.naturalWidth, (a.y - b.y) * img.naturalHeight);
     const seen =
       (side(corners[0], corners[1]) + side(corners[3], corners[2])) /
