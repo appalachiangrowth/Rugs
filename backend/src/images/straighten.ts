@@ -8,6 +8,7 @@ import {
   findSpot,
   look,
   pastFringe,
+  path,
   scale,
   type Look,
   type Part,
@@ -615,6 +616,9 @@ function sharpMap(s: Pic, q: Spot[]) {
   return blur(out, w, h, 1);
 }
 
+/** where a straightened picture is blurred, because the photo has too little detail there: 0 = sharp, 1 = blurred */
+const SOFT = new WeakMap<Pic, Float32Array>();
+
 /** the straight picture of the rug, W x H pixels, with inset (a part of H) left clear at both ends for the fringe */
 export function straighten(p: Pic, quad: Quad, W: number, H: number, inset: number): Pic {
   const top = Math.round(H * inset),
@@ -635,7 +639,13 @@ export function straighten(p: Pic, quad: Quad, W: number, H: number, inset: numb
     if (k <= 0 || a < 2 || b < 2 || a > p.w - 3 || b > p.h - 3) return null;
     const [c, d] = at(m, u + 1 / W, v),
       [e, f] = at(m, u, v + 1 / B);
-    return { a, b, across: Math.hypot(c - a, d - b), along: Math.hypot(e - a, f - b) };
+    /* least: photo pixels per picture pixel in the direction that is stretched most */
+    const across = Math.hypot(c - a, d - b),
+      along = Math.hypot(e - a, f - b),
+      sum = across * across + along * along,
+      det = (c - a) * (f - b) - (d - b) * (e - a),
+      least = Math.sqrt(Math.max(0, (sum - Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2));
+    return { a, b, across, along, least };
   };
   const pick = (a: number, b: number, size: number, to: number[]) => {
     const z = Math.min(levels.length - 1, Math.max(0, Math.log2(Math.max(1, size)))),
@@ -784,7 +794,8 @@ export function straighten(p: Pic, quad: Quad, W: number, H: number, inset: numb
   };
   /* a rug that can be seen completely keeps its own look; the other quarters only help where it is blurred */
   const own = quad.every((q) => q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1) ? 2 : 1;
-  const c = [0, 0, 0];
+  const c = [0, 0, 0],
+    vague = new Float32Array(W * H).fill(1);
   for (let y = 0; y < B; y++)
     for (let x = 0; x < W; x++) {
       const o = ((y + top) * W + x) * 4;
@@ -800,9 +811,12 @@ export function straighten(p: Pic, quad: Quad, W: number, H: number, inset: numb
         if (ok < 0.5) continue;
         /* near the edge of the photo it counts less, so that no line shows */
         const rim = Math.min(1, Math.min(v.a, v.b, p.w - v.a, p.h - v.b) / (p.w * 0.03));
-        list.push({ v, X, Y, sharp: Math.min(v.across, v.along) * rim * (2 * ok - 1) * (X === x && Y === y ? own : 1) });
+        list.push({ v, X, Y, sharp: v.least * rim * (2 * ok - 1) * (X === x && Y === y ? own : 1) });
       }
       const most = Math.max(...list.map((l) => l.sharp), 1e-6);
+      /* fewer photo pixels than picture pixels: blurred */
+      const thin = Math.max(0, ...list.filter((l) => l.sharp / most > 0.93).map((l) => l.v.least));
+      vague[(y + top) * W + x] = Math.min(1, Math.max(0, (0.9 - thin) / 0.3));
       for (const l of list) {
         /* the sharpest quarter wins; others only join in where they are nearly as sharp */
         const k = Math.max(0, (l.sharp / most - 0.93) / 0.07) ** 2;
@@ -849,6 +863,7 @@ export function straighten(p: Pic, quad: Quad, W: number, H: number, inset: numb
       if (from[k] >= 0) out.d.copyWithin(at4(holes[k * 2], holes[k * 2 + 1]), from[k], from[k] + 4);
   }
   for (let y = 0; y < B; y++) for (let x = 0; x < W; x++) out.d[at4(x, y) + 3] = 255;
+  SOFT.set(out, vague);
   return out;
 }
 
@@ -991,6 +1006,7 @@ export function sharpen(
     have = mean(full, 0, 0),
     gain = below.map((v, c) => Math.min(1.4, Math.max(0.7, v / (have[c] + 1)))),
     soft = Math.min(full.w, full.h) * 0.2;
+  const soften = SOFT.get(rug);
   for (const n of kind === "centre" ? [0] : [0, 1, 2, 3])
     for (let y = 0; y < full.h; y++)
       for (let x = 0; x < full.w; x++) {
@@ -1009,6 +1025,7 @@ export function sharpen(
           t = a * a * (3 - 2 * a);
         if (n & 1) X = rug.w - 1 - X;
         if (n & 2) Y = B - 1 - Y;
+        if (soften) soften[(Y + top) * rug.w + X] *= 1 - t;
         const o = ((Y + top) * rug.w + X) * 4,
           i = (y * full.w + x) * 4;
         for (let c = 0; c < 3; c++) rug.d[o + c] = rug.d[o + c] * (1 - t) + full.d[i + c] * gain[c] * t;
@@ -1193,12 +1210,14 @@ function frame(rug: Pic, border: Pic, deep: number, inset: number) {
   const top = Math.round(rug.h * inset),
     B = rug.h - 2 * top,
     soft = rug.w * 0.008;
+  const soften = SOFT.get(rug);
   for (let y = 0; y < B; y++)
     for (let x = 0; x < rug.w; x++) {
       const d = Math.min(x, y, rug.w - 1 - x, B - 1 - y);
       if (d > deep + soft) continue;
       const t = Math.min(1, (deep + soft - d) / (2 * soft)),
         o = ((y + top) * rug.w + x) * 4;
+      if (soften) soften[(y + top) * rug.w + x] *= 1 - t;
       for (let c = 0; c < 3; c++) rug.d[o + c] = rug.d[o + c] * (1 - t) + border.d[o + c] * t;
     }
 }
@@ -1213,6 +1232,189 @@ function crisp(p: Pic) {
     const b = blur(v, w, h, r);
     for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) d[i * 4 + c] = v[i] + (v[i] - b[i]) * 0.7;
   }
+}
+
+/**
+ * Makes the blurred places clear, with small pieces of the same rug. For every blurred piece it looks through all sharp places of
+ * the rug, and through the close-ups, for the piece that looks the same when it is blurred as well, and puts that one there.
+ */
+function mend(rug: Pic, photos: Pic[], inset: number, deep: number) {
+  const soft = SOFT.get(rug);
+  if (!soft) return;
+  const top = Math.round(rug.h * inset),
+    B = rug.h - 2 * top,
+    D = Math.max(2, Math.round(rug.w / 215)),
+    qw = Math.ceil(rug.w / 2 / D),
+    qh = Math.ceil(B / 2 / D),
+    P = 11,
+    STEP = 7;
+  /* one quarter is enough, the others mirror it. Sources: this quarter, and the close-ups in a few sizes */
+  const cut = (x0: number, y0: number, w: number, h: number) => {
+    const o: Pic = { w, h, d: new Uint8ClampedArray(w * h * 4) };
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = ((Math.min(B - 1, y + y0) + top) * rug.w + Math.min(rug.w - 1, x + x0)) * 4,
+          t = (y * w + x) * 4;
+        for (let c = 0; c < 4; c++) o.d[t + c] = rug.d[i + c];
+      }
+    return o;
+  };
+  const Q = cut(0, 0, qw * D, qh * D),
+    blurred = new Float32Array(qw * qh);
+  for (let y = 0; y < qh * D; y++)
+    for (let x = 0; x < qw * D; x++)
+      blurred[Math.floor(y / D) * qw + Math.floor(x / D)] +=
+        soft[(Math.min(B - 1, y) + top) * rug.w + Math.min(rug.w - 1, x)] / (D * D);
+  let need = 0;
+  for (const v of blurred) if (v > 0.4) need++;
+  if (need < qw * qh * 0.01) return;
+  type Source = { full: Pic; tiny: Pic; ok: (x: number, y: number) => boolean };
+  /* seen as blurred as the places that need it */
+  const tiny = (p: Pic) => {
+    const s = scale(p, Math.round(p.w / D), Math.round(p.h / D));
+    return scale(scale(s, s.w / 1.5, s.h / 1.5), s.w, s.h);
+  };
+  const own: Source = {
+      full: Q,
+      tiny: tiny(Q),
+      ok: (x, y) => {
+        /* the stripes of the border never belong inside the rug */
+        if (Math.min(x, y) * D < deep) return false;
+        for (let b = 0; b < P; b += 2) for (let a = 0; a < P; a += 2) if (blurred[(y + b) * qw + x + a] > 0.12) return false;
+        return true;
+      },
+    },
+    sources: Source[] = [own];
+  for (const p of photos)
+    for (const share of [0.3, 0.42, 0.58]) {
+      const w = (rug.w * share * p.w) / Math.max(p.w, p.h);
+      if (w > p.w || w < P * D * 3) continue;
+      const full = scale(p, w, (w * p.h) / p.w);
+      sources.push({ full, tiny: tiny(full), ok: () => true });
+    }
+  const out: Pic = { w: Q.w, h: Q.h, d: Q.d.slice() },
+    done = new Uint8Array(qw * qh);
+  for (let i = 0; i < done.length; i++) done[i] = blurred[i] < 0.12 ? 1 : 0;
+  const now: Pic = { w: qw, h: qh, d: own.tiny.d.slice() },
+    goal = new Float64Array(P * P * 3),
+    side = new Uint8Array(P * P);
+  /* the last piece ends exactly at the middle line */
+  const starts = (n: number) => {
+    const l: number[] = [];
+    for (let i = 0; i + P < n; i += STEP) l.push(i);
+    return [...l, n - P];
+  };
+  for (const y0 of starts(qh))
+    for (const x0 of starts(qw)) {
+      let b = 0;
+      for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) b += blurred[(y0 + y) * qw + x0 + x];
+      if (b < P * P * 0.12) continue;
+      const mean = [0, 0, 0];
+      for (let y = 0; y < P; y++)
+        for (let x = 0; x < P; x++) {
+          const i = (y0 + y) * qw + x0 + x,
+            k = y * P + x;
+          side[k] = done[i];
+          for (let c = 0; c < 3; c++) {
+            goal[k * 3 + c] = now.d[i * 4 + c];
+            mean[c] += now.d[i * 4 + c] / (P * P);
+          }
+        }
+      let best = Infinity,
+        from: Source = own,
+        bx = x0,
+        by = y0;
+      for (const s of sources)
+        for (let y = 0; y + P <= s.tiny.h; y++)
+          for (let x = 0; x + P <= s.tiny.w; x++) {
+            if (s === own && !s.ok(x, y)) continue;
+            let e = 0;
+            for (let k = 0; k < P * P && e < best; k++) {
+              const i = ((y + Math.floor(k / P)) * s.tiny.w + x + (k % P)) * 4,
+                r = goal[k * 3] - s.tiny.d[i],
+                g = goal[k * 3 + 1] - s.tiny.d[i + 1],
+                l = goal[k * 3 + 2] - s.tiny.d[i + 2];
+              /* it also has to fit to what is there already */
+              e += (r * r + g * g + l * l) * (side[k] ? 2.2 : 1);
+            }
+            if (e < best) {
+              best = e;
+              from = s;
+              bx = x;
+              by = y;
+            }
+          }
+      if (best === Infinity) continue;
+      /* exactly in place, to the pixel, along the edges that exist already */
+      const size = P * D;
+      const err = (dx: number, dy: number) => {
+        let e = 0;
+        for (let y = 0; y < size; y += 2)
+          for (let x = 0; x < size; x += 2) {
+            if (!side[Math.floor(y / D) * P + Math.floor(x / D)]) continue;
+            const a = Math.min(from.full.w - 1, Math.max(0, bx * D + dx + x)),
+              b = Math.min(from.full.h - 1, Math.max(0, by * D + dy + y)),
+              i = (b * from.full.w + a) * 4,
+              o = ((y0 * D + y) * out.w + x0 * D + x) * 4;
+            for (let c = 0; c < 3; c++) e += Math.abs(from.full.d[i + c] - out.d[o + c]);
+          }
+        return e + (Math.abs(dx) + Math.abs(dy)) * 20;
+      };
+      let ox = 0,
+        oy = 0,
+        low = err(0, 0);
+      for (let dy = -D; dy <= D; dy++)
+        for (let dx = -D; dx <= D; dx++) {
+          const e = err(dx, dy);
+          if (e < low) {
+            low = e;
+            ox = dx;
+            oy = dy;
+          }
+        }
+      const at = (x: number, y: number) =>
+        (Math.min(from.full.h - 1, Math.max(0, by * D + oy + y)) * from.full.w +
+          Math.min(from.full.w - 1, Math.max(0, bx * D + ox + x))) *
+        4;
+      const have = [0, 0, 0];
+      for (let y = 0; y < size; y += 2)
+        for (let x = 0; x < size; x += 2)
+          for (let c = 0; c < 3; c++) have[c] += from.full.d[at(x, y) + c] / Math.ceil(size / 2) ** 2;
+      const add = mean.map((v, c) => Math.max(-22, Math.min(22, (v - have[c]) * 0.6)));
+      /* join along the line where old and new differ least */
+      const lap = Math.max(2, P - STEP) * D,
+        differ = (x: number, y: number) => {
+          const i = at(x, y),
+            o = ((y0 * D + y) * out.w + x0 * D + x) * 4;
+          return [0, 1, 2].reduce((t, c) => t + Math.abs(from.full.d[i + c] + add[c] - out.d[o + c]), 0);
+        },
+        left = side[Math.floor(P / 2) * P] ? path(size, lap, (s, t) => differ(t, s)) : null,
+        up = side[Math.floor(P / 2)] ? path(size, lap, (s, t) => differ(s, t)) : null;
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const k = Math.min(1, Math.min(left ? x - left[y] : 9, up ? y - up[x] : 9) / 3 + 0.5);
+          if (k <= 0) continue;
+          const i = at(x, y),
+            o = ((y0 * D + y) * out.w + x0 * D + x) * 4;
+          for (let c = 0; c < 3; c++) out.d[o + c] = out.d[o + c] * (1 - k) + (from.full.d[i + c] + add[c]) * k;
+        }
+      for (let y = 0; y < P; y++)
+        for (let x = 0; x < P; x++) {
+          const i = (y0 + y) * qw + x0 + x;
+          done[i] = 1;
+        }
+    }
+  /* back into all four quarters, only where it was blurred */
+  for (let y = 0; y < B; y++)
+    for (let x = 0; x < rug.w; x++) {
+      const i = (y + top) * rug.w + x,
+        s = soft[i];
+      if (s < 0.13) continue;
+      const a = Math.min(1, Math.max(0, (s - 0.13) / 0.12)),
+        t = a * a * (3 - 2 * a),
+        o = (Math.min(y, B - 1 - y) * out.w + Math.min(x, rug.w - 1 - x)) * 4;
+      for (let c = 0; c < 3; c++) rug.d[i * 4 + c] = rug.d[i * 4 + c] * (1 - t) + out.d[o + c] * t;
+    }
 }
 
 export type Job = {
@@ -1245,17 +1447,27 @@ export function fullView({ view, parts, W, H, inset, widthFt, lengthFt }: Job): 
     /* the same stripes in both photos tell exactly how their scales compare */
     same = c && b && c.share && b.share ? stripes(corner!, side!, b.share / c.share) : null,
     agree = !!same && same.match > 0.45;
+  let deep = 0;
   if (corner && c && (c.match > 0.38 || (c.match > 0.27 && agree))) {
     /* the border is the same all the way round, so it can be laid sharply along all four sides, in the size the corner shows */
     const share = agree ? c.share * same!.ratio : undefined,
-      deep = (agree ? share! * bd : c.share * borderDepth(corner)) * W,
+      depth = (agree ? share! * bd : c.share * borderDepth(corner)) * W,
       known: Part[] = [{ ...corner, spanFt: c.share * widthFt }];
     if (side && agree) lay(side, 0.33, share);
     lay(corner, 0);
     if (side && share) known.push({ ...side, spanFt: share * widthFt });
-    if (deep > W * 0.04 && deep < W * 0.32) frame(rug, assemble(known, W, H, inset, widthFt, lengthFt), deep, inset);
+    if (depth > W * 0.04 && depth < W * 0.32) {
+      frame(rug, assemble(known, W, H, inset, widthFt, lengthFt), depth, inset);
+      deep = depth;
+    }
   } else if (side && b!.match > 0.5) lay(side, 0.5);
   const centre = find("centre");
   if (centre) lay(centre, 0.4);
+  mend(
+    rug,
+    parts.filter((o) => o.tag === "detail" || o.tag === "centre").map((o) => o.pic),
+    inset,
+    deep,
+  );
   return rug;
 }

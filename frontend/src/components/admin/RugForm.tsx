@@ -26,6 +26,14 @@ const PATTERNS = {
   runnerk: "Runner, Kazak pattern",
 };
 const COLLECTION_NAMES: Record<string, string> = { Wool: "Wool Rugs", Silk: "Silk Rugs", Tribal: "Tribal & Kazak" };
+/* the photos that make the best picture: a title, what to do, and a small drawing */
+const HOWTO = [
+  ["1. The whole rug", "Stand back and get as much of it in as you can.", "M2 34 18 10h26l14 24zM10 32 21 14h20l9 18z"],
+  ["2. The centre", "From above, over the middle.", "M6 4h48v36H6zM30 9l16 13-16 13-16-13zM30 16l8 6-8 6-8-6z"],
+  ["3. A side", "From above, with the edge of the rug.", "M14 4h40v36H14zM20 4v36M30 4v36"],
+  ["4. A corner", "From above, with a little floor.", "M14 40V10h42M20 40V16h36M29 40V25h27"],
+] as const;
+
 const START: Point[] = [
   { x: 0.12, y: 0.08 },
   { x: 0.88, y: 0.08 },
@@ -104,6 +112,11 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
   const room = shots.find((s) => s.tag === "angle");
   const [finding, setFinding] = useState(false);
   const [making, setMaking] = useState(false);
+  /* the options that are normally found automatically */
+  const [expert, setExpert] = useState(false);
+  const [made, setMade] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
   function setUnit(unit: Unit) {
     setShots((all) => all.map((s) => ({ ...s, span: convert(s.span, f.unit, unit) })));
@@ -248,6 +261,15 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
         ? cover?.span
         : [kind === "view" && room?.corners, parts.map((s) => [s.key, s.tag, s.corners, s.span])],
   ]);
+  /* everything is ready when the photos are uploaded and the picture belongs to what is on the form now */
+  const settled = made === shape || kind === "flat" || !shots.length || !sized;
+  const working = shots.some((s) => !s.id && !s.error) || finding || making || !settled;
+  useEffect(() => {
+    if (!waiting || working) return;
+    setWaiting(false);
+    form.current?.requestSubmit();
+  }, [waiting, working]);
+
   useEffect(() => {
     if (!sized || !cover) return setFlat(null);
     /* the room photo comes first; until the rug is found in it there is nothing to show */
@@ -256,6 +278,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     let late = false;
     const done = (c: HTMLCanvasElement) => {
       setMaking(false);
+      setMade(shape);
       setFlat({ url: c.toDataURL("image/webp", 0.9), width: c.width, height: c.height });
     };
     const t = setTimeout(async () => {
@@ -266,24 +289,31 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
         return;
       }
       setMaking(true);
-      const list = await Promise.all(
-        parts.map(async (s): Promise<Part | null> => {
-          const pic = await loadPic(s.url).catch(() => null);
-          return pic && { pic, tag: s.tag as Part["tag"], spot: s.corners?.[0], spanFt: toFeet(s.span, f.unit) || null };
-        }),
-      );
-      const ready = list.filter((p) => p !== null);
-      if (late || (!ready.length && kind !== "view")) return;
-      const view = kind === "view" && room?.corners ? { pic: await loadPic(room.url), quad: room.corners } : null;
-      const H = 1200,
-        W = Math.max(40, Math.round(H * rugShape(w, l))),
-        whole = await work("make", { view, parts: ready, W, H, inset: FRINGE / (1 + 2 * FRINGE), widthFt: w, lengthFt: l }),
-        c = document.createElement("canvas");
-      if (late) return;
-      c.width = W;
-      c.height = H;
-      c.getContext("2d")!.putImageData(new ImageData(whole.d as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
-      done(c);
+      try {
+        const list = await Promise.all(
+          parts.map(async (s): Promise<Part | null> => {
+            const pic = await loadPic(s.url).catch(() => null);
+            return pic && { pic, tag: s.tag as Part["tag"], spot: s.corners?.[0], spanFt: toFeet(s.span, f.unit) || null };
+          }),
+        );
+        const ready = list.filter((p) => p !== null);
+        if (late || (!ready.length && kind !== "view")) return;
+        const view = kind === "view" && room?.corners ? { pic: await loadPic(room.url), quad: room.corners } : null;
+        const H = 1200,
+          W = Math.max(40, Math.round(H * rugShape(w, l))),
+          whole = await work("make", { view, parts: ready, W, H, inset: FRINGE / (1 + 2 * FRINGE), widthFt: w, lengthFt: l }),
+          c = document.createElement("canvas");
+        if (late) return;
+        c.width = W;
+        c.height = H;
+        c.getContext("2d")!.putImageData(new ImageData(whole.d as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
+        done(c);
+      } catch {
+        if (late) return;
+        /* the server tries it again when the rug is saved */
+        setMaking(false);
+        setMade(shape);
+      }
     }, 300);
     return () => {
       late = true;
@@ -320,7 +350,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     return {
       id: 0,
       slug: rug?.slug ?? "new-rug",
-      name: text(f.name) || "New rug",
+      name: text(f.name) || autoName,
       collection: f.collection as Rug["collection"],
       widthFt: w,
       lengthFt: l,
@@ -381,15 +411,19 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     if (!rug && !shots.length) return setError("Please add at least one photo of the rug.");
     if (rug?.photos.length && !shots.length) return setError("Please keep at least one photo of the rug.");
     if (shots.some((s) => s.error)) return setError("One photo was not uploaded. Please try it again or delete it.");
-    if (finding || making) return setError("The rug picture is still being made. Please wait a few seconds.");
-    if (shots.some((s) => !s.id)) return setError("The photos are still uploading. Please wait a moment.");
     if (!sized) return setError("Please check the size: 1 to 30 ft wide and 1 to 40 ft long.");
+    /* saved by itself as soon as the photos and the picture are ready */
+    if (working) {
+      setError("");
+      return setWaiting(true);
+    }
     if (cover && kind === "flat" && !goodCorners(corners))
       return setError("Please put the four points on the four corners of the rug.");
     setBusy(true);
     setError("");
     const d = new FormData();
     for (const [k, v] of Object.entries(f)) d.set(k, String(v));
+    if (!f.name.trim()) d.set("name", autoName);
     d.set(
       "photos",
       JSON.stringify(
@@ -413,6 +447,12 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
     }
   }
 
+  const autoName = sized ? `Handmade Rug ${fromFeet(w, "ft")} × ${fromFeet(l, "ft")} ft` : "Handmade Rug";
+  /* the width is the shorter side; nobody has to think about that */
+  const inOrder = () => {
+    if (sized && w > l) setF((p) => ({ ...p, width: p.length, length: p.width }));
+  };
+
   /* what the full picture is made of, and what would make it truer */
   const NEEDED = { centre: "the centre", detail: "the field pattern", border: "a side border", corner: "a corner" };
   const words = (there: boolean) =>
@@ -429,7 +469,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
   };
 
   return (
-    <form onSubmit={save} className="rugform">
+    <form ref={form} onSubmit={save} className="rugform">
       <header className="top">
         <div>
           <Link href="/admin/rugs" className="back">
@@ -437,8 +477,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
           </Link>
           <h1>{rug ? rug.name : "Add a rug"}</h1>
         </div>
-        <button className="button main" disabled={busy}>
-          {busy ? "Saving…" : rug ? "Save changes" : "Save rug"}
+        <button className="button main" disabled={busy || waiting}>
+          {waiting ? "Finishing the picture…" : busy ? "Saving…" : rug ? "Save changes" : "Save rug"}
         </button>
       </header>
       {error && (
@@ -450,10 +490,19 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       <section className="panel">
         <h2>1. Photos and size</h2>
         <p className="muted">
-          Take one photo of the room that shows as much of the rug as possible: this gives the real layout. Then add close-ups
-          from above of the centre, a side border and a corner to make it sharp. Type the size, and the rug is put together for
-          you.
+          Take these photos with your phone, add them all, and type the size. Everything else happens by itself.
         </p>
+        <ol className="howto">
+          {HOWTO.map(([title, text, drawing]) => (
+            <li key={title}>
+              <svg viewBox="0 0 60 44" aria-hidden="true">
+                <path d={drawing} />
+              </svg>
+              <b>{title}</b>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
         {rug && !shots.length && (
           <div className="now">
             <img src={rug.imageUrl} alt={`Current picture of ${rug.name}`} />
@@ -464,7 +513,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             </p>
           </div>
         )}
-        <PhotoManager shots={shots} onChange={setShots} onTag={setTag} onFiles={addFiles} onRetry={send} />
+        <PhotoManager shots={shots} expert={expert} onChange={setShots} onTag={setTag} onFiles={addFiles} onRetry={send} />
 
         <div className="grid size">
           <label className="field">
@@ -472,6 +521,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             <input
               value={f.width}
               onChange={set("width")}
+              onBlur={inOrder}
               type="number"
               min="0"
               step="any"
@@ -484,6 +534,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             <input
               value={f.length}
               onChange={set("length")}
+              onBlur={inOrder}
               type="number"
               min="0"
               step="any"
@@ -505,22 +556,24 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             {sized
               ? `${fromFeet(w, "ft")} × ${fromFeet(l, "ft")} ft = ${fromFeet(w, "m")} × ${fromFeet(l, "m")} m. `
               : "From 1 to 30 ft wide and 1 to 40 ft long. "}
-            Width is the shorter side, and the fringe doesn’t count.
+            Measure without the fringe.
           </p>
         </div>
         {hint && <p className="hint">{hint}</p>}
 
         {cover && (
           <>
-            <h3>How the rug looks in 3D</h3>
-            <label className="field mode">
-              How to make the full view
-              <select value={f.repeatMode} onChange={set("repeatMode")}>
-                <option value="auto">Automatically, from your photos (recommended)</option>
-                <option value="full">Cut the main photo out at the rug’s four corners</option>
-                <option value="tile">Repeat the main photo over the whole rug</option>
-              </select>
-            </label>
+            <h3>Your rug</h3>
+            {expert && (
+              <label className="field mode">
+                How to make the full view
+                <select value={f.repeatMode} onChange={set("repeatMode")}>
+                  <option value="auto">Automatically, from your photos (recommended)</option>
+                  <option value="full">Cut the main photo out at the rug’s four corners</option>
+                  <option value="tile">Repeat the main photo over the whole rug</option>
+                </select>
+              </label>
+            )}
             <div className="photo">
               <div>
                 {kind === "tile" ? (
@@ -532,10 +585,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
                     {finding && <p className="note">Finding the rug in your room photo. This takes a few seconds…</p>}
                     {kind === "view" ? (
                       <p className="note">
-                        The rug is taken from your room photo and straightened to the size you typed
-                        {parts.length > 0 && ", and your close-ups sharpen it where they match"}. Places that the photo doesn’t
-                        show are filled in from the matching side of the rug, and the website says that this view is made from
-                        photos.
+                        This picture was made from your photos, at the size you typed. Places that no photo shows clearly are
+                        filled in with matching pieces of the same rug, and the website says that it is made from photos.
                       </p>
                     ) : (
                       <p className="note">
@@ -545,66 +596,67 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
                         <b>For the real layout, add one photo of the room that shows as much of the rug as possible.</b>
                       </p>
                     )}
-                    <details className="adjust">
-                      <summary>Not quite right? Adjust the parts</summary>
-                      <p className="muted">
-                        First check that “This photo shows” is right for every photo above. Then you can move a point or type how
-                        much of the rug a photo shows.
-                      </p>
-                      <div className="parts">
-                        {[...(room ? [room] : []), ...parts].map((s) => (
-                          <div key={s.key} className={s === room ? "wide" : ""}>
-                            <b>{TAGS[s.tag]}</b>
-                            {POINT[s.tag] && s.corners && (
-                              <>
-                                <p className="muted">{POINT[s.tag]}</p>
-                                <CornerPicker
-                                  src={s.url}
-                                  corners={s.corners}
-                                  onChange={(corners) =>
+                    {expert && (
+                      <div className="adjust">
+                        <p className="muted">
+                          First check that “This photo shows” is right for every photo above. Then you can move a point or type
+                          how much of the rug a photo shows.
+                        </p>
+                        <div className="parts">
+                          {[...(room ? [room] : []), ...parts].map((s) => (
+                            <div key={s.key} className={s === room ? "wide" : ""}>
+                              <b>{TAGS[s.tag]}</b>
+                              {POINT[s.tag] && s.corners && (
+                                <>
+                                  <p className="muted">{POINT[s.tag]}</p>
+                                  <CornerPicker
+                                    src={s.url}
+                                    corners={s.corners}
+                                    onChange={(corners) =>
+                                      setShots((all) =>
+                                        all.map((x) =>
+                                          x.key === s.key ? { ...x, corners, seen: undefined, found: undefined } : x,
+                                        ),
+                                      )
+                                    }
+                                    onBroken={() => {}}
+                                  />
+                                </>
+                              )}
+                              {s === room && !s.corners && !finding && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  onClick={() =>
                                     setShots((all) =>
-                                      all.map((x) =>
-                                        x.key === s.key ? { ...x, corners, seen: undefined, found: undefined } : x,
-                                      ),
+                                      all.map((x) => (x.key === s.key ? { ...x, corners: START, found: undefined } : x)),
                                     )
                                   }
-                                  onBroken={() => {}}
-                                />
-                              </>
-                            )}
-                            {s === room && !s.corners && !finding && (
-                              <button
-                                type="button"
-                                className="button"
-                                onClick={() =>
-                                  setShots((all) =>
-                                    all.map((x) => (x.key === s.key ? { ...x, corners: START, found: undefined } : x)),
-                                  )
-                                }
-                              >
-                                Mark the four corners myself
-                              </button>
-                            )}
-                            {s !== room && (
-                              <label>
-                                Rug visible from left to right ({f.unit})
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={s.span}
-                                  placeholder="Automatic"
-                                  onChange={(e) => {
-                                    const span = e.target.value;
-                                    setShots((all) => all.map((x) => (x.key === s.key ? { ...x, span } : x)));
-                                  }}
-                                />
-                              </label>
-                            )}
-                          </div>
-                        ))}
+                                >
+                                  Mark the four corners myself
+                                </button>
+                              )}
+                              {s !== room && (
+                                <label>
+                                  Rug visible from left to right ({f.unit})
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    value={s.span}
+                                    placeholder="Automatic"
+                                    onChange={(e) => {
+                                      const span = e.target.value;
+                                      setShots((all) => all.map((x) => (x.key === s.key ? { ...x, span } : x)));
+                                    }}
+                                  />
+                                </label>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </details>
+                    )}
                   </>
                 ) : (
                   <>
@@ -642,6 +694,28 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
             </div>
           </>
         )}
+        {shots.length > 0 && (
+          <>
+            <h3>What customers will see</h3>
+            <ol className="order">
+              <li>
+                {flat ? <img src={flat.url} alt="The full view of the rug" className="whole" /> : <i />}
+                <span>1. Full view, made for you</span>
+              </li>
+              {shots.map((s, i) => (
+                <li key={s.key}>
+                  <img src={s.thumbUrl} alt="" />
+                  <span>
+                    {i + 2}. {s.caption || TAGS[s.tag]}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="plain" aria-expanded={expert} onClick={() => setExpert((v) => !v)}>
+              {expert ? "Hide the extra options" : "Something not right? Show the extra options"}
+            </button>
+          </>
+        )}
         <h3>See it on the website</h3>
         <p className="muted">This is the real website with your rug, before it is saved. It follows your changes.</p>
         <div className="row">
@@ -660,7 +734,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
         <div className="grid">
           <label className="field">
             Name
-            <input value={f.name} onChange={set("name")} required maxLength={100} placeholder="Handmade Tabriz Rug" />
+            <input value={f.name} onChange={set("name")} maxLength={100} placeholder={autoName} />
           </label>
           <label className="field">
             Collection

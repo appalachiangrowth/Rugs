@@ -11218,3 +11218,77 @@ button.cgi {
     font-size: 12px;
   }
 }
+
+/* the sliding pictures on a rug's page */
+.rptrack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  outline-offset: -4px;
+}
+.rptrack::-webkit-scrollbar {
+  display: none;
+}
+.rpslide {
+  position: relative;
+  flex: 0 0 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.rpslide img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.rparr {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 249, 239, 0.92);
+  color: var(--euc);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s;
+}
+.rparr:hover {
+  background: #fff;
+}
+.rparr svg {
+  width: 22px;
+  height: 22px;
+}
+.rparr.prev {
+  left: 14px;
+}
+.rparr.prev svg {
+  transform: scaleX(-1);
+}
+.rparr.next {
+  right: 14px;
+}
+.rpcap {
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  .rparr {
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+  }
+  .rparr.prev {
+    left: 8px;
+  }
+  .rparr.next {
+    right: 8px;
+  }
+}

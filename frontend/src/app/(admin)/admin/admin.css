@@ -831,3 +831,63 @@ iframe {
   max-width: none;
   max-height: none;
 }
+
+.howto,
+.order {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.howto li {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  align-content: start;
+  font-size: 14px;
+}
+.howto svg {
+  width: 76px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  margin-bottom: 4px;
+}
+.howto span {
+  color: var(--soft);
+  font-size: 13.5px;
+}
+.shots .what {
+  margin: 0;
+  font-weight: 500;
+  font-size: 15px;
+}
+.order {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 124px));
+}
+.order li {
+  font-size: 13px;
+  color: var(--soft);
+}
+.order img,
+.order i {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #efe4d1;
+  margin-bottom: 5px;
+}
+.order img.whole {
+  object-fit: contain;
+  padding: 6px;
+}
+@media (max-width: 640px) {
+  .howto {
+    grid-template-columns: 1fr 1fr;
+  }
+}

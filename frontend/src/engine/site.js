@@ -1437,15 +1437,17 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     out.push(crop(W * 0.2, H - by * 2.2 - s * 0.35, W * 0.6, by * 2.2 + s * 0.35, 900));
     return out;
   }
+  const ARR =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   const SHOTN = ["Whole rug", "Centre detail", "Corner & border", "Fringe & finish"];
-  const TILED = "The full view is made from photos of this rug, straightened and put together at its real size. The other photos show the rug as it is.";
-  /* what the gallery on a rug's page shows: its own photos, or details cut from the picture when there is only one */
+  const TILED =
+    "The full view is made from photos of this rug, straightened and put together at its real size. The other photos show the rug as it is.";
+  /* what the gallery on a rug's page shows: the full view first, then every photo that was uploaded. Without photos: details cut
+     from the picture */
   function gallery(r) {
-    if (r.photos.length < 2 && !r.tiled) return null;
+    if (!r.photos.length) return null;
     const whole = { src: r.img, small: r.img, name: r.tiled ? "Full view" : "Whole rug" },
-      own = r.photos
-        .filter((p) => r.tiled || !p.isCover)
-        .map((p) => ({ src: p.url, small: p.thumbUrl, name: HTM(p.caption || TAGS[p.tag] || "Photo"), photo: 1 }));
+      own = r.photos.map((p) => ({ src: p.url, small: p.thumbUrl, name: HTM(p.caption || TAGS[p.tag] || "Photo"), photo: 1 }));
     return [whole].concat(own);
   }
   function openRugPage(i, instant) {
@@ -1477,13 +1479,33 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       "</a><span>/</span><b>" +
       r.n +
       '</b></nav><div class="rpg">' +
-      '<div class="rpgal"><div class="rpmain" id="rpmain"><img id="rpimg" alt="' +
+      '<div class="rpgal"><div class="rpmain" id="rpmain"><div class="rptrack" id="rptrack" tabindex="0" role="group" aria-label="Pictures of ' +
       r.n +
-      '" src="' +
-      (own ? own[0].src : shots[0]) +
-      (own && own[0].photo ? '" class="ph' : "") +
       '">' +
-      (own ? '<span class="rpcap" id="rpcap">' + names[0] + "</span>" : "") +
+      shots
+        .map(
+          (s, k) =>
+            '<div class="rpslide"><img draggable="false" alt="' +
+            r.n +
+            ": " +
+            names[k] +
+            '" src="' +
+            (own ? own[k].src : s) +
+            '"' +
+            (k ? ' loading="lazy"' : "") +
+            (own && own[k].photo ? ' class="ph"' : "") +
+            "></div>",
+        )
+        .join("") +
+      '</div><button class="rparr prev" data-step="-1" aria-label="Previous picture">' +
+      ARR +
+      '</button><button class="rparr next" data-step="1" aria-label="Next picture">' +
+      ARR +
+      '</button><span class="rpcap" id="rpcap">' +
+      names[0] +
+      " · 1 / " +
+      shots.length +
+      "</span>" +
       '<span class="rpzoom">Hover to zoom</span><div class="rpsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5M21 16v5h-5M3 3l7 7M21 21l-7-7"/></svg><div><b>' +
       szs(r) +
       "</b><span>" +
@@ -1500,7 +1522,6 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
             (k ? "" : "on") +
             '" data-shot="' +
             k +
-            (own ? '" data-full="' + own[k].src + (own[k].photo ? '" data-photo="1' : "") : "") +
             '"><img alt="' +
             names[k] +
             '" src="' +
@@ -1574,39 +1595,83 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
             if (RPI !== i) return;
             const s = rugShots(i);
             $$("#rp [data-shot] img").forEach((im, k) => (im.src = s[k]));
-            const on = $("#rp [data-shot].on");
-            $("#rpimg").src = s[on ? +on.dataset.shot : 0];
+            $$("#rp .rpslide img").forEach((im, k) => (im.src = s[k]));
           }),
         450,
       );
   }
-  $("#rp").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-shot]");
-    if (b) {
-      $$("#rp [data-shot]").forEach((x) => x.classList.toggle("on", x === b));
-      const im = $("#rpimg");
-      im.style.opacity = 0;
-      setTimeout(() => {
-        im.src = b.dataset.full || $("img", b).src;
-        im.classList.toggle("ph", !!b.dataset.photo);
-        im.style.opacity = 1;
-        if ($("#rpcap")) $("#rpcap").textContent = $("span", b).textContent;
-      }, 180);
-    }
-    if (e.target.closest("[data-enq]")) askRug(RUGS[RPI]);
-  });
+  /* the pictures slide: swipe, drag with the mouse, arrows, arrow keys or the small pictures below */
   (function () {
-    const P = $("#rp");
+    const P = $("#rp"),
+      track = () => $("#rptrack"),
+      now = () => Math.round(track().scrollLeft / track().clientWidth);
+    let drag = null;
+    const go = (k) => {
+      const t = track(),
+        n = t.children.length;
+      t.scrollTo({
+        left: ((k + n) % n) * t.clientWidth,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    };
+    const flat = () => $$(".rpslide img", P).forEach((im) => (im.style.transform = ""));
+    P.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-shot]"),
+        a = e.target.closest("[data-step]");
+      if (b) go(+b.dataset.shot);
+      if (a) go(now() + +a.dataset.step);
+      if (e.target.closest("[data-enq]")) askRug(RUGS[RPI]);
+    });
+    P.addEventListener("keydown", (e) => {
+      if (e.target.id !== "rptrack" || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+      e.preventDefault();
+      go(now() + (e.key === "ArrowRight" ? 1 : -1));
+    });
+    /* scroll events don't bubble, so they are caught on the way down */
+    P.addEventListener(
+      "scroll",
+      (e) => {
+        if (e.target.id !== "rptrack") return;
+        const k = now(),
+          all = $$("[data-shot]", P);
+        if (!all[k] || all[k].classList.contains("on")) return;
+        flat();
+        all.forEach((x, i) => x.classList.toggle("on", i === k));
+        $("#rpcap").textContent = $("span", all[k]).textContent + " · " + (k + 1) + " / " + all.length;
+      },
+      true,
+    );
+    P.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button || !e.target.closest("#rptrack")) return;
+      drag = { x: e.clientX, left: track().scrollLeft, k: now() };
+      flat();
+      track().style.scrollSnapType = "none";
+    });
+    addEventListener("pointermove", (e) => {
+      if (drag) track().scrollLeft = drag.left - (e.clientX - drag.x);
+    });
+    const drop = (e) => {
+      if (!drag) return;
+      const d = drag.x - e.clientX,
+        t = track(),
+        n = t.children.length,
+        k = Math.max(0, Math.min(n - 1, drag.k + (Math.abs(d) > 40 ? Math.sign(d) : 0)));
+      drag = null;
+      go(k);
+      setTimeout(() => (t.style.scrollSnapType = ""), 500);
+    };
+    addEventListener("pointerup", drop);
+    addEventListener("pointercancel", drop);
     P.addEventListener("mousemove", (e) => {
-      const m = e.target.closest("#rpmain");
-      if (!m) return;
-      const im = $("#rpimg"),
+      const m = e.target.closest("#rptrack");
+      if (!m || drag) return;
+      const im = $("img", m.children[now()]),
         b = m.getBoundingClientRect();
       im.style.transformOrigin = ((e.clientX - b.left) / b.width) * 100 + "% " + ((e.clientY - b.top) / b.height) * 100 + "%";
       im.style.transform = "scale(2.2)";
     });
     P.addEventListener("mouseout", (e) => {
-      if (e.target.closest("#rpmain") && !e.relatedTarget?.closest?.("#rpmain")) $("#rpimg").style.transform = "";
+      if (e.target.closest("#rptrack") && !e.relatedTarget?.closest?.("#rptrack")) flat();
     });
   })();
 

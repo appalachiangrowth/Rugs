@@ -458,7 +458,7 @@ const gap = (a: Pic, i: number, b: Pic, j: number) =>
   Math.abs(a.d[i] - b.d[j]) + Math.abs(a.d[i + 1] - b.d[j + 1]) + Math.abs(a.d[i + 2] - b.d[j + 2]);
 
 /** the way through a strip of n steps where two pictures differ least. cost(step, position), positions 0 to m */
-function path(n: number, m: number, cost: (s: number, t: number) => number, slope = 2): number[] {
+export function path(n: number, m: number, cost: (s: number, t: number) => number, slope = 2): number[] {
   const sum: Float64Array[] = [],
     from: Int8Array[] = [];
   for (let s = 0; s < n; s++) {

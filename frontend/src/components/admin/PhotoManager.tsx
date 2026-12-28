@@ -29,6 +29,8 @@ export const MAX_PHOTOS = 12;
 
 type Props = {
   shots: Shot[];
+  /** also show the options that are normally found automatically */
+  expert: boolean;
   /** the whole list again, after any change */
   onChange: (change: (shots: Shot[]) => Shot[]) => void;
   onTag: (key: string, tag: Tag) => void;
@@ -37,7 +39,7 @@ type Props = {
 };
 
 /* The rug's photos: add many at once, drag or use the arrows to sort, choose the main one, say what each one shows */
-export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry }: Props) {
+export default function PhotoManager({ shots, expert, onChange, onTag, onFiles, onRetry }: Props) {
   const pick = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -88,7 +90,7 @@ export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry 
           {shots.map((s, i) => (
             <li
               key={s.key}
-              className={(s.isCover ? "main " : "") + (drag === s.key ? "dragged" : "")}
+              className={(expert && s.isCover ? "main " : "") + (drag === s.key ? "dragged" : "")}
               onDragOver={(e) => {
                 if (!drag || drag === s.key) return;
                 e.preventDefault();
@@ -108,7 +110,7 @@ export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry 
               >
                 <img src={s.thumbUrl} alt={`Photo ${i + 1}: ${s.caption || TAGS[s.tag]}`} draggable={false} />
                 {!s.id && !s.error && <span className="state">Uploading…</span>}
-                {s.isCover && <b>Main photo</b>}
+                {expert && s.isCover && <b>Main photo</b>}
               </div>
               {s.error && (
                 <p className="error">
@@ -118,45 +120,56 @@ export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry 
                   </button>
                 </p>
               )}
-              <label>
-                This photo shows
-                <select value={s.tag} onChange={(e) => onTag(s.key, e.target.value as Tag)}>
-                  {Object.entries(TAGS).map(([k, name]) => (
-                    <option key={k} value={k}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Label (optional)
-                <input
-                  value={s.caption}
-                  maxLength={120}
-                  placeholder={TAGS[s.tag]}
-                  onChange={(e) => edit(s.key, { caption: e.target.value })}
-                />
-              </label>
+              {!expert && <p className="what">{s.seen === undefined && !s.id ? "Looking at the photo…" : TAGS[s.tag]}</p>}
+              {expert && (
+                <>
+                  {" "}
+                  <label>
+                    This photo shows
+                    <select value={s.tag} onChange={(e) => onTag(s.key, e.target.value as Tag)}>
+                      {Object.entries(TAGS).map(([k, name]) => (
+                        <option key={k} value={k}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Label (optional)
+                    <input
+                      value={s.caption}
+                      maxLength={120}
+                      placeholder={TAGS[s.tag]}
+                      onChange={(e) => edit(s.key, { caption: e.target.value })}
+                    />
+                  </label>
+                </>
+              )}
               <div className="tools">
-                <button
-                  type="button"
-                  className="plain"
-                  disabled={i === 0}
-                  onClick={() => move(s.key, i - 1)}
-                  aria-label={`Move photo ${i + 1} earlier`}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  className="plain"
-                  disabled={i === shots.length - 1}
-                  onClick={() => move(s.key, i + 1)}
-                  aria-label={`Move photo ${i + 1} later`}
-                >
-                  →
-                </button>
-                {!s.isCover && (
+                {expert && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="plain"
+                      disabled={i === 0}
+                      onClick={() => move(s.key, i - 1)}
+                      aria-label={`Move photo ${i + 1} earlier`}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      className="plain"
+                      disabled={i === shots.length - 1}
+                      onClick={() => move(s.key, i + 1)}
+                      aria-label={`Move photo ${i + 1} later`}
+                    >
+                      →
+                    </button>
+                  </>
+                )}
+                {expert && !s.isCover && (
                   <button
                     type="button"
                     className="plain"
@@ -178,7 +191,7 @@ export default function PhotoManager({ shots, onChange, onTag, onFiles, onRetry 
           <button type="button" className={"button" + (shots.length ? "" : " main")} onClick={() => pick.current?.click()}>
             {shots.length ? "Add more photos" : "Choose photos"}
           </button>
-          <p className="muted">or drop them here. Several at once is fine: JPG, PNG or WebP, up to 25 MB each.</p>
+          <p className="muted">Choose all of them at once, or drop them here.</p>
         </div>
       )}
     </div>
