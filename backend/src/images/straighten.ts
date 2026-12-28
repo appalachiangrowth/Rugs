@@ -61,8 +61,16 @@ function blur(a: Float32Array, w: number, h: number, r: number) {
   return out;
 }
 
-/** 0 to 1 for every pixel: how much it looks like the rug in the lower middle of the photo */
-function rugness(s: Pic) {
+/** places of the photo where the rug may be: the lower middle, and for furnished rooms the floor near the bottom */
+const SEEDS = [
+  [0.38, 0.5, 0.62, 0.78],
+  [0.36, 0.78, 0.64, 0.92],
+  [0.2, 0.8, 0.45, 0.94],
+  [0.55, 0.8, 0.8, 0.94],
+];
+
+/** 0 to 1 for every pixel: how much it looks like the rug at the given place of the photo */
+function rugness(s: Pic, [x0, y0, x1, y1] = SEEDS[0]) {
   const { w, h, d } = s,
     n = w * h,
     tex = new Float32Array(n);
@@ -77,7 +85,7 @@ function rugness(s: Pic) {
     rug = new Float32Array(512).fill(0.0005),
     rest = new Float32Array(512).fill(0.0005);
   const seed: number[] = [];
-  for (let y = Math.floor(h * 0.5); y < h * 0.78; y++) for (let x = Math.floor(w * 0.38); x < w * 0.62; x++) seed.push(y * w + x);
+  for (let y = Math.floor(h * y0); y < h * y1; y++) for (let x = Math.floor(w * x0); x < w * x1; x++) seed.push(y * w + x);
   const base = seed.reduce((a, i) => a + t[i], 0) / seed.length;
   for (const i of seed) rug[bin(i)] += 1 / seed.length;
   let calm = 0;
@@ -89,6 +97,35 @@ function rugness(s: Pic) {
     out = new Float32Array(n);
   for (let i = 0; i < n; i++) out[i] = Math.min(1, t[i] / (base * 0.8)) * 0.5 + cb[i] * 0.5;
   return { map: out, calm: calm / n };
+}
+
+/** keeps only the rug-like area that hangs together with the given place; everything else counts as "not the rug" */
+function onlyThere(like: Float32Array, w: number, h: number, [x0, y0, x1, y1]: number[]) {
+  const R = 2,
+    solid = blur(
+      Float32Array.from(like, (v) => (v > 0 ? 1 : 0)),
+      w,
+      h,
+      R,
+    ),
+    keep = new Uint8Array(w * h),
+    todo: number[] = [];
+  const add = (i: number) => {
+    if (keep[i] || solid[i] < 0.7) return;
+    keep[i] = 1;
+    todo.push(i);
+  };
+  for (let y = Math.floor(h * y0); y < h * y1; y++) for (let x = Math.floor(w * x0); x < w * x1; x++) add(y * w + x);
+  while (todo.length) {
+    const i = todo.pop()!,
+      x = i % w;
+    if (x > 0) add(i - 1);
+    if (x < w - 1) add(i + 1);
+    if (i >= w) add(i - w);
+    if (i < w * (h - 1)) add(i + w);
+  }
+  const near = blur(Float32Array.from(keep), w, h, R);
+  for (let i = 0; i < like.length; i++) if (!near[i]) like[i] = Math.min(like[i], -0.35);
 }
 
 const fine = (q: Spot[], w: number, h: number) =>
@@ -323,49 +360,73 @@ export function findRug(p: Pic, widthFt = 0, lengthFt = 0, quick = false): Found
     ratios = known ? [lengthFt / widthFt] : [1.25, 1.5],
     k = Math.min(1, 420 / Math.max(p.w, p.h)),
     s = scale(p, p.w * k, p.h * k),
-    { w, h } = s,
-    { map } = rugness(s);
-  /* a small copy of the map, as sums along each row */
-  const K = 3,
-    cw = Math.floor(w / K),
-    ch = Math.floor(h / K),
-    plus = new Float32Array((cw + 1) * ch);
-  let total = 0;
-  for (let y = 0; y < ch; y++)
-    for (let x = 0; x < cw; x++) {
-      const m = map[(y * K + 1) * w + x * K + 1],
-        v = 1 / (1 + Math.exp(-(m - 0.72) / 0.05)) - 0.5;
-      if (v > 0) total += v;
-      plus[y * (cw + 1) + x + 1] = plus[y * (cw + 1) + x] + v;
+    { w, h } = s;
+  /** a first rough search for the rug, starting from one place of the photo */
+  const search = (place: number[] | null) => {
+    const { map } = rugness(s, place ?? undefined);
+    /* a small copy of the map, as sums along each row */
+    const K = 3,
+      cw = Math.floor(w / K),
+      ch = Math.floor(h / K),
+      plus = new Float32Array((cw + 1) * ch);
+    let total = 0;
+    const like = new Float32Array(cw * ch);
+    for (let y = 0; y < ch; y++)
+      for (let x = 0; x < cw; x++) {
+        const m = map[(y * K + 1) * w + x * K + 1],
+          v = 1 / (1 + Math.exp(-(m - 0.72) / 0.05)) - 0.5;
+        like[y * cw + x] = v;
+      }
+    if (place) onlyThere(like, cw, ch, place);
+    for (let y = 0; y < ch; y++)
+      for (let x = 0; x < cw; x++) {
+        const v = like[y * cw + x];
+        if (v > 0) total += v;
+        plus[y * (cw + 1) + x + 1] = plus[y * (cw + 1) + x] + v;
+      }
+    if (total < cw * ch * 0.03) return null;
+    const small = (q: Spot[]) => q.map((o) => ({ x: o.x / K, y: o.y / K })),
+      limits = (v: number[]) =>
+        v[1] < 0.12 || v[1] > 1.56 || Math.abs(v[2]) > 0.2 || v[3] < 0.3 || v[6] < 0.4 || v[6] > 3
+          ? 1
+          : Math.abs(v[2]) * 0.3 + Math.abs(Math.log(v[6] / 0.95)) * 0.04;
+    const found: { v: number[]; z: number; r: number }[] = [];
+    for (const r of ratios) {
+      const value = (v: number[]) => {
+        const q = seen(v, 1, r, w, h);
+        return q ? covers(plus, cw, ch, small(q), total) - limits(v) : -9;
+      };
+      const starts: { v: number[]; z: number }[] = [];
+      for (let turn = 0; turn < 180; turn += 15)
+        for (const tilt of [18, 30, 45, 65, 88])
+          for (const far of [1.1, 1.6, 2.3])
+            for (const cy of [0.5, 0.68]) {
+              const v = [(turn * Math.PI) / 180, (tilt * Math.PI) / 180, 0, far * r * 0.8, 0.5, cy, 0.95];
+              starts.push({ v, z: value(v) });
+            }
+      starts.sort((a, b) => b.z - a.z);
+      for (const o of starts.slice(0, 24)) {
+        const [v, z] = improve(o.v, [0.2, 0.15, 0.04, 0.3 * r, 0.1, 0.1, 0.15], value, 0.05);
+        found.push({ v, z, r });
+      }
     }
-  if (total < cw * ch * 0.03) return null;
-  const small = (q: Spot[]) => q.map((o) => ({ x: o.x / K, y: o.y / K })),
-    limits = (v: number[]) =>
-      v[1] < 0.12 || v[1] > 1.56 || Math.abs(v[2]) > 0.2 || v[3] < 0.3 || v[6] < 0.4 || v[6] > 3
-        ? 1
-        : Math.abs(v[2]) * 0.3 + Math.abs(Math.log(v[6] / 0.95)) * 0.04;
-  const found: { v: number[]; z: number; r: number }[] = [];
-  for (const r of ratios) {
-    const value = (v: number[]) => {
-      const q = seen(v, 1, r, w, h);
-      return q ? covers(plus, cw, ch, small(q), total) - limits(v) : -9;
-    };
-    const starts: { v: number[]; z: number }[] = [];
-    for (let turn = 0; turn < 180; turn += 15)
-      for (const tilt of [18, 30, 45, 65, 88])
-        for (const far of [1.1, 1.6, 2.3])
-          for (const cy of [0.5, 0.68]) {
-            const v = [(turn * Math.PI) / 180, (tilt * Math.PI) / 180, 0, far * r * 0.8, 0.5, cy, 0.95];
-            starts.push({ v, z: value(v) });
-          }
-    starts.sort((a, b) => b.z - a.z);
-    for (const o of starts.slice(0, 24)) {
-      const [v, z] = improve(o.v, [0.2, 0.15, 0.04, 0.3 * r, 0.1, 0.1, 0.15], value, 0.05);
-      found.push({ v, z, r });
+    found.sort((a, b) => b.z - a.z);
+    if (!found.length || found[0].z < 0.35) return null;
+    return { map, cw, ch, K, plus, total, small, limits, found };
+  };
+  let first = search(null);
+  /* furniture, windows and plants can hide the rug from the first search: look at the floor itself */
+  if (!first || first.found[0].z < 0.75)
+    for (const place of SEEDS.slice(1)) {
+      const o = search(place);
+      if (!o || o.found[0].z < 0.62 || (first && o.found[0].z < first.found[0].z + 0.05)) continue;
+      const { v, r } = o.found[0],
+        q = seen(v, 1, r, w, h)!;
+      /* such a rug lies on the floor, away from the top of the photo */
+      if (Math.min(...q.map((a) => a.y)) > h * 0.2) first = o;
     }
-  }
-  found.sort((a, b) => b.z - a.z);
-  if (!found.length || found[0].z < 0.35) return null;
+  if (!first) return null;
+  const { map, cw, ch, K, plus, total, small, limits, found } = first;
   if (quick) {
     const { v, z, r } = found[0],
       q = seen(v, 1, r, w, h)!;
@@ -479,13 +540,39 @@ export function findRug(p: Pic, widthFt = 0, lengthFt = 0, quick = false): Found
       a = pastFringe(flat, [0, 0, 1, 1], 1, 1.45),
       b = 1 - pastFringe(flat, [0, 0, 1, 1], 3, 1.45),
       e = Math.min(a, b);
-    if (e > 0.012 && e < 0.14) {
-      const m = squareTo(q);
+    let ends = e > 0.012 && e < 0.14 ? [e, e] : null;
+    if (!ends) {
+      /* from far away the threads melt together: a pale strip at both ends, which the long sides don't have */
+      const strip = (side: number) => {
+        const size = side % 2 ? flat.w : flat.h,
+          other = side % 2 ? flat.h : flat.w;
+        let last = 0;
+        for (let t = 0; t < size * 0.08; t++) {
+          const m = [0, 0, 0];
+          let n = 0;
+          for (let i = Math.floor(other * 0.15); i < other * 0.85; i++, n++) {
+            const k = side > 1 ? size - 1 - t : t,
+              o = (side % 2 ? i * flat.w + k : k * flat.w + i) * 4;
+            for (let c = 0; c < 3; c++) m[c] += flat.d[o + c];
+          }
+          const pale = (m[0] + m[1] + m[2]) / (3 * n) > 118 && (Math.max(...m) - Math.min(...m)) / n < 80;
+          /* a pale border stripe lies further in; threads start right at the end */
+          if (pale) last = t + 1;
+          else if (t > last + 1) break;
+        }
+        return last / size;
+      };
+      const [top, left, bottom, right] = [0, 1, 2, 3].map(strip);
+      if (Math.min(top, bottom) > 0.012 && Math.max(top, bottom) < 0.075 && Math.max(left, right) < 0.008) ends = [top, bottom];
+    }
+    if (ends) {
+      const m = squareTo(q),
+        [t, d] = ends;
       q = [
-        [0, e],
-        [1, e],
-        [1, 1 - e],
-        [0, 1 - e],
+        [0, t],
+        [1, t],
+        [1, 1 - d],
+        [0, 1 - d],
       ].map(([u, v]) => {
         const [x, y] = at(m, u, v);
         return { x, y };
@@ -1445,16 +1532,28 @@ export function fullView({ view, parts, W, H, inset, widthFt, lengthFt }: Job): 
     b = side && lay(side, NEVER),
     bd = side ? borderDepth(side) : 0,
     /* the same stripes in both photos tell exactly how their scales compare */
-    same = c && b && c.share && b.share ? stripes(corner!, side!, b.share / c.share) : null,
-    agree = !!same && same.match > 0.45;
+    first = c && b && c.share && b.share ? stripes(corner!, side!, b.share / c.share) : null,
+    agree = !!first && first.match > 0.45;
+  /* the corner may be judged in a wrong size. When the side fits far better, its size counts, and the stripes give the corner's */
+  let same = first,
+    sideRules = false;
+  if (!agree && c && b && b.match > 0.6 && b.match > c.match + 0.2)
+    for (const about of [0.6, 0.78, 1, 1.28, 1.64]) {
+      const t = stripes(corner!, side!, about);
+      if (t.match > 0.45 && t.match > (same?.match ?? 0)) {
+        same = t;
+        sideRules = true;
+      }
+    }
   let deep = 0;
-  if (corner && c && (c.match > 0.38 || (c.match > 0.27 && agree))) {
+  if (corner && c && (agree || sideRules ? c.match > 0.27 : c.match > 0.38 && !(b && b.match > 0.6))) {
     /* the border is the same all the way round, so it can be laid sharply along all four sides, in the size the corner shows */
-    const share = agree ? c.share * same!.ratio : undefined,
-      depth = (agree ? share! * bd : c.share * borderDepth(corner)) * W,
-      known: Part[] = [{ ...corner, spanFt: c.share * widthFt }];
-    if (side && agree) lay(side, 0.33, share);
-    lay(corner, 0);
+    const share = sideRules ? b!.share : agree ? c.share * same!.ratio : undefined,
+      cornerShare = sideRules ? b!.share / same!.ratio : c.share,
+      depth = (share ? share * bd : c.share * borderDepth(corner)) * W,
+      known: Part[] = [{ ...corner, spanFt: cornerShare * widthFt }];
+    if (side && share) lay(side, 0.33, share);
+    lay(corner, 0, sideRules ? cornerShare : undefined);
     if (side && share) known.push({ ...side, spanFt: share * widthFt });
     if (depth > W * 0.04 && depth < W * 0.32) {
       frame(rug, assemble(known, W, H, inset, widthFt, lengthFt), depth, inset);

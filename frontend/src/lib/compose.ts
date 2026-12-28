@@ -283,6 +283,42 @@ export function pastFringe(p: Pic, box: number[], side: number, sure: number): n
   return side > 1 ? 1 - v : v;
 }
 
+/**
+ * The line where the plain floor ends and the rug begins, close to a side of the box: the first sharp change of colour.
+ * With no floor known yet (sure = false) only a wide plain strip counts.
+ */
+function exactEdge(p: Pic, box: number[], side: number, sure = true): number {
+  let s = small(p, 500);
+  if (side % 2) s = turn(s);
+  if (side > 1) s = flipX(s);
+  const { w, h } = s,
+    lo = side % 2 ? box[0] : box[1],
+    hi = side % 2 ? box[2] : box[3],
+    y0 = Math.floor((lo + (hi - lo) * 0.15) * h),
+    y1 = Math.ceil((hi - (hi - lo) * 0.15) * h),
+    end = Math.round(sure ? ((side > 1 ? 1 - box[side] : box[side]) + 0.045) * w : w * 0.16),
+    mean: number[][] = [],
+    rough: number[] = [];
+  for (let x = 0; x < end + 4; x++) {
+    const m = [0, 0, 0];
+    let l2 = 0;
+    for (let y = y0; y < y1; y++) {
+      const o = (y * w + Math.min(w - 1, x)) * 4;
+      for (let c = 0; c < 3; c++) m[c] += s.d[o + c] / (y1 - y0);
+      l2 += ((s.d[o] + s.d[o + 1] + s.d[o + 2]) / 3) ** 2 / (y1 - y0);
+    }
+    mean.push(m);
+    rough.push(Math.sqrt(Math.max(0, l2 - ((m[0] + m[1] + m[2]) / 3) ** 2)));
+  }
+  const jump = mean.map((_, x) => (x < 3 || x > end ? 0 : Math.hypot(...[0, 1, 2].map((c) => mean[x + 3][c] - mean[x - 3][c])))),
+    top = Math.max(...jump);
+  let at = jump.findIndex((v) => v > top * 0.55);
+  while (jump[at + 1] > jump[at]) at++;
+  const plain = at > w * 0.04 && top > 70 && rough.slice(0, at - 3).every((v) => v < 16);
+  if (top < 38 || at < 3 || (!sure && !plain)) return box[side];
+  return side > 1 ? 1 - (at + 2) / w : (at + 2) / w;
+}
+
 /** how much of the photo's pattern is made of straight bands, upright and level */
 function bands(p: Pic): [number, number] {
   const s = small(p, 120),
@@ -317,8 +353,10 @@ function outerSide(p: Pic): Spot {
     half = Math.floor(q.w / 2),
     a = bands(crop(q, 0, 0, half, q.h))[0],
     b = bands(crop(q, q.w - half, 0, half, q.h))[0],
-    at = a >= b ? 0 : 1;
-  return v >= l ? { x: at, y: 0.5 } : { x: 0.5, y: at };
+    at = a >= b ? 0 : 1,
+    /* a narrow strip of floor may still be there */
+    edge = exactEdge(p, [0, 0, 1, 1], (v >= l ? 0 : 1) + at * 2, false);
+  return v >= l ? { x: edge, y: 0.5 } : { x: 0.5, y: edge };
 }
 
 /** the exact middle of the medallion: where the photo mirrors best both ways */
@@ -361,7 +399,11 @@ export function look(p: Pic): Look {
   const { floor, box: found } = rugBox(p),
     open = found.map((v, i) => floor && Math.abs(v - (i > 1 ? 1 : 0)) > 0.02),
     /* one side alone is mostly a long side, which has no fringe */
-    [l, t, r, b] = found.map((v, i) => (open[i] ? pastFringe(p, found, i, open.filter(Boolean).length > 1 ? 1.45 : 3) : v)),
+    [l, t, r, b] = found.map((v, i) => {
+      if (!open[i]) return v;
+      const f = pastFringe(p, found, i, open.filter(Boolean).length > 1 ? 1.45 : 3);
+      return f === v ? exactEdge(p, found, i) : f;
+    }),
     seen = [l > 0.02, t > 0.02, r < 0.98, b < 0.98],
     n = seen.filter(Boolean).length;
   if (floor && n >= 3) return { tag: "cover", spot: null, score: n, box: found };
