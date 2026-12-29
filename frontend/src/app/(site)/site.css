@@ -11292,3 +11292,67 @@ button.cgi {
     right: 8px;
   }
 }
+
+/* "See it in your room": the buttons stand on the left side of the picture, the rug size opens next to them */
+.vtools {
+  left: 16px;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 22px;
+  padding: 6px;
+  z-index: 3;
+}
+.vtools button {
+  border-radius: 16px;
+  padding: 11px 16px 11px 13px;
+}
+.vsize {
+  left: 164px;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(100% - 180px);
+}
+@media (max-width: 760px) {
+  .vtools {
+    left: 8px;
+    bottom: auto;
+    top: 54px;
+    transform: none;
+    max-width: none;
+    overflow: visible;
+    gap: 0;
+    padding: 4px;
+    border-radius: 16px;
+  }
+  .vtools button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 5px;
+    font-size: 10px;
+    line-height: 1.2;
+    border-radius: 12px;
+  }
+  /* below the Cover / Patch / Angles buttons, when a rug has them */
+  .vstage:has(> .vview:not([hidden])) .vtools {
+    top: 128px;
+  }
+  .vsl {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 8px 14px;
+    gap: 2px;
+  }
+  .vsize {
+    left: 10px;
+    width: calc(100% - 20px);
+    max-width: none;
+    top: auto;
+    bottom: 10px;
+    transform: none;
+  }
+}

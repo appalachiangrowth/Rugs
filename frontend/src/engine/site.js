@@ -2697,15 +2697,20 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       h = D.hh,
       W0 = (G.xr - G.xl) * G.U,
       L0 = (G.zn - G.zb) * G.U;
-    const k = two ? Math.sqrt(((W / W0) * L) / L0) : W / W0,
+    /* a wider room is looked at from further back, from only a little higher up: the floor and the rug stay where they are in the
+       picture and the ceiling doesn't take over. A narrower room, and the bedroom (seen into a corner), is scaled as a whole. */
+    const a = W / W0,
+      k = two ? Math.sqrt((a * L) / L0) : a < 1 ? a : Math.pow(a, 0.3),
+      ex = two ? 1 : a / k,
       hc = G.U * k,
-      H = (G.H * G.U * Math.pow(two ? k : W / W0, 0.3)) / hc,
-      xr = G.xr,
-      xl = xr - W / hc,
-      zb = G.zn - L / hc,
-      zn = G.zn,
-      x2 = G.xr2;
-    const near = (z, q) => (zb < z - 0.25 ? z : zb * q),
+      H = (G.H * G.U * Math.pow(two ? k : a, a > 1 && !two ? 0.18 : 0.3)) / hc,
+      xr = G.xr * ex,
+      xl = two ? xr - W / hc : G.xl * ex,
+      zn = G.zn * Math.pow(ex, 0.88),
+      back = zn - G.zn,
+      zb = zn - L / hc,
+      x2 = G.xr2 * ex;
+    const near = (z, q) => back + (zb - back < z - 0.25 ? z : (zb - back) * q),
       zl = near(G.zl, 0.55),
       zr = near(G.zr || -1, 0.55),
       zc = near(G.zc, 0.45);
@@ -3714,10 +3719,13 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     const D = V.ptScene.dim,
       r = RZ(RUGS[V.i]),
       st = V.pst,
-      pad = b.width < 600 ? Math.min(120, b.height * 0.21) : 92,
-      s = Math.min((b.width - pad * 2) / D.W, (b.height - pad * 2) / D.L),
-      ox = b.width / 2,
-      oz = b.height / 2 + (b.width < 600 ? 34 : -22),
+      small = b.width < 600,
+      pad = small ? 50 : 92,
+      /* the buttons stand on the left */
+      left = $("#vtools").offsetLeft + $("#vtools").offsetWidth,
+      s = Math.min((b.width - left - pad * (small ? 1.3 : 2)) / D.W, (b.height - pad * (small ? 3.4 : 2)) / D.L),
+      ox = left + (b.width - left) / 2 + (small ? 10 : 0),
+      oz = b.height / 2 + (small ? 34 : 0),
       zc = D.zF + D.L / 2;
     const X = (x) => ox + x * s,
       Z = (z) => oz + (z - zc) * s;
