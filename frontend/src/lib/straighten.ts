@@ -5,6 +5,7 @@ import {
   closeBorder,
   continueBorder,
   crisp,
+  edging,
   evenLight,
   findNote,
   mirror,
@@ -12,6 +13,7 @@ import {
   pick,
   pickSharp,
   sharpTwins,
+  straightBands,
   small,
   tidy,
   type Pic,
@@ -1102,22 +1104,32 @@ function draw(p: Pic, first: Place, W: number, H: number, inset: number, whole: 
   tidy(rug, known, floor);
   const across = { h: true, v: false },
     along = { h: false, v: true };
+  /* how much of the border on the left and on the right is in the photo */
+  const shown = [0, 1].map((right) => {
+    let n = 0;
+    for (let y = 0; y < h; y += 3) for (let d = 0; d < W * 0.15; d += 3) n += known[y * W + (right ? W - 1 - d : d)];
+    return n;
+  });
   /* what the photo doesn't show: first what the other half of the rug shows */
   if (!whole) {
     mirror(rug, known, across, vague);
     mirror(rug, known, along, vague);
   }
-  alignBorder(rug, known, vague);
-  closeBorder(rug, known, vague, whole);
+  alignBorder(rug, known, vague, whole);
+  closeBorder(rug, known, vague, whole, shown);
   if (!known.every((v) => v)) continueBorder(rug, known, vague);
   /* the far end is small in the photo and gets blurred: the same pattern is there, large and sharp, at the near end */
   mirror(rug, known, along, vague, true);
   mirror(rug, known, across, vague, true);
   mirror(rug, known, { h: true, v: true }, vague);
   const soft = vague.slice();
-  sharpTwins(rug, vague);
+  sharpTwins(rug, vague, !whole);
   tidy(rug, known, null);
   patch(rug, known);
+  if (whole) {
+    straightBands(rug);
+    edging(rug);
+  }
   evenLight(rug);
   crisp(rug, far, soft);
   return framed(rug, W, H, top);

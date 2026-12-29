@@ -300,6 +300,25 @@ export function mirror(p: Pic, known: Uint8Array, m: Mirror, vague: Float32Array
         );
       }),
       real = inside(known, w, h, Math.max(2, w * (renew ? 0.006 : 0.014)));
+    /* the two halves are not alike everywhere: where the photo shows another colour or another figure, the photo is right */
+    const same = new Float32Array(w * h).fill(1);
+    if (renew) {
+      const gap = new Float32Array(w * h),
+        both = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) both[i] = known[i] && has[i] ? 1 : 0;
+      const share = blur(both, w, h, w * 0.013);
+      for (let c = 0; c < 3; c++) {
+        const d = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++)
+          if (both[i])
+            d[i] = p.d[i * 4 + c] - copy[i * 3 + c] * tone[c][Math.floor(Math.floor(i / w) / k) * sw + Math.floor((i % w) / k)];
+        const o = blur(d, w, h, w * 0.013);
+        for (let i = 0; i < w * h; i++) gap[i] += Math.abs(o[i] / Math.max(0.2, share[i])) / 3;
+      }
+      const wide = blur(gap, w, h, w * 0.02);
+      for (let i = 0; i < w * h; i++)
+        same[i] = Math.max(clamp((26 - wide[i]) / 8, 0, 1), /* too blurred to tell */ clamp((vague[i] - 0.6) * 4, 0, 1));
+    }
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
@@ -309,6 +328,7 @@ export function mirror(p: Pic, known: Uint8Array, m: Mirror, vague: Float32Array
           renew && known[i]
             ? 1 -
               clamp((vague[i] - blurred[i]) * 1.6, 0, 1) *
+                same[i] *
                 clamp((Math.max(trust(x, y), Math.min(x, w - x, y) < w * 0.2 ? 0.55 : 0) - 0.25) * 2.5, 0, 1)
             : known[i]
               ? real[i]
@@ -330,7 +350,7 @@ export function mirror(p: Pic, known: Uint8Array, m: Mirror, vague: Float32Array
       }
     for (let i = 0; i < known.length; i++) {
       if (!has[i]) continue;
-      vague[i] = known[i] ? (renew ? Math.min(vague[i], blurred[i]) : vague[i]) : blurred[i];
+      vague[i] = known[i] ? (renew && same[i] > 0.5 ? Math.min(vague[i], blurred[i]) : vague[i]) : blurred[i];
       known[i] = 1;
     }
   }
@@ -452,12 +472,335 @@ export function continueBorder(p: Pic, known: Uint8Array, vague: Float32Array): 
 /** one long side or half an end, from a corner: s runs along the edge away from the corner, d is the distance from the edge */
 type Arm = { n: number; at: (s: number, d: number) => number };
 
+/** the line at the edge of the rug: how deep it lies, its colour and the colour of the plain stripe outside of it */
+type Rim = { at: number; line: number[]; plain: number[] };
+
+/** finds the line at the edge on one side, piece by piece, and lays it exactly straight; the pattern next to it follows */
+function straightHem(p: Pic, t: Arm, rim: Rim): void {
+  const { w } = p,
+    step = 3,
+    n = Math.ceil(t.n / step),
+    most = Math.round(rim.at + w * 0.024),
+    fade = Math.round(w * 0.065),
+    half = Math.max(4, Math.round(w * 0.007)),
+    out = Math.max(3, Math.round(w * 0.005)),
+    /* mean colour along the edge, one row for every depth */
+    rows = new Float32Array(n * (most + 2) * 3),
+    of = (k: number, d: number, c: number) => rows[(k * (most + 2) + d) * 3 + c];
+  for (let k = 0; k < n; k++)
+    for (let d = 0; d < most + 2; d++)
+      for (let c = 0; c < 3; c++) {
+        let v = 0,
+          m = 0;
+        for (let x = -half; x <= half; x += 2) ((v += p.d[t.at(clamp(k * step + x, 0, t.n - 1), d) * 4 + c]), m++);
+        rows[(k * (most + 2) + d) * 3 + c] = v / m;
+      }
+  const lum = (k: number, d: number) => (of(k, d, 0) + of(k, d, 1) + of(k, d, 2)) / 3,
+    deepest = (rim.plain[0] + rim.plain[1] + rim.plain[2] - rim.line[0] - rim.line[1] - rim.line[2]) / 3,
+    /* a line is darker than the stripe right outside of it, however light or dark the photo is there */
+    cost = (k: number, d: number) => {
+      if (d < out + 1) return 150;
+      let o = 0,
+        low = 255,
+        high = 0;
+      for (let e = 3; e <= out + 1; e++) {
+        const l = lum(k, d - e);
+        ((o += l / (out - 1)), (low = Math.min(low, l)), (high = Math.max(high, l)));
+      }
+      return Math.max(0, deepest * 0.8 - (o - lum(k, d))) + (high - low) * 0.5 + Math.abs(d - rim.at) * 0.5;
+    };
+  /* the best way along the side; the line may jump where two pieces meet, but only for a good reason */
+  let v = new Float32Array(most);
+  for (let d = 0; d < most; d++) v[d] = cost(0, d);
+  const back: Int16Array[] = [];
+  for (let k = 1; k < n; k++) {
+    const o = new Float32Array(most),
+      b = new Int16Array(most);
+    for (let d = 0; d < most; d++) {
+      let m = Infinity;
+      for (let f = 0; f < most; f++) {
+        const e = Math.abs(d - f),
+          q = v[f] + (e === 0 ? 0 : e === 1 ? 12 : 170 + e * 5);
+        if (q < m) ((m = q), (b[d] = f));
+      }
+      o[d] = m + cost(k, d);
+    }
+    back.push(b);
+    v = o;
+  }
+  const off = new Float32Array(n);
+  let d0 = v.indexOf(v.reduce((x, y) => Math.min(x, y)));
+  for (let k = n - 1; k >= 0; k--) {
+    off[k] = d0 - rim.at;
+    if (k) d0 = back[k - 1][d0];
+  }
+  const row = new Float32Array(fade * 3),
+    keep = rim.at + 3;
+  for (let s = 0; s < t.n; s++) {
+    const e = off[Math.min(n - 1, Math.round(s / step))];
+    if (!e) continue;
+    const stop = Math.min(fade, s + 1, t.n - s);
+    for (let d = 0; d < stop; d++) {
+      const x = Math.max(0, d + e * (d < keep ? 1 : (fade - d) / (fade - keep))),
+        a = Math.floor(x),
+        r = x - a;
+      for (let c = 0; c < 3; c++) row[d * 3 + c] = p.d[t.at(s, a) * 4 + c] * (1 - r) + p.d[t.at(s, a + 1) * 4 + c] * r;
+    }
+    for (let d = 0; d < stop; d++) for (let c = 0; c < 3; c++) p.d[t.at(s, d) * 4 + c] = row[d * 3 + c];
+  }
+}
+
+/**
+ * The lines between the bands of the border: each one that can be followed all along a side is laid exactly straight, and the bands
+ * between them move along. Only the border moves; the middle of the rug stays as it is.
+ */
+export function straightBands(p: Pic): void {
+  const { w, h } = p,
+    sides: Arm[] = [
+      { n: w, at: (s, d) => (h - 1 - d) * w + s },
+      { n: w, at: (s, d) => d * w + s },
+      { n: h, at: (s, d) => (h - 1 - s) * w + d },
+      { n: h, at: (s, d) => (h - 1 - s) * w + w - 1 - d },
+    ],
+    step = 3,
+    most = Math.round(w * 0.27),
+    half = Math.max(5, Math.round(w * 0.009)),
+    reach = Math.max(3, Math.round(w * 0.004)),
+    slack = Math.round(w * 0.024);
+  for (const t of sides) {
+    const n = Math.floor(t.n / step),
+      light = new Float32Array(n * most),
+      ridge = new Float32Array(n * most);
+    for (let k = 0; k < n; k++)
+      for (let d = 0; d < most; d++) {
+        let v = 0,
+          m = 0;
+        for (let x = -half; x <= half; x += 2) {
+          const i = t.at(clamp(k * step + x, 0, t.n - 1), d) * 4;
+          ((v += p.d[i] + p.d[i + 1] + p.d[i + 2]), m++);
+        }
+        light[k * most + d] = v / m / 3;
+      }
+    for (let k = 0; k < n; k++)
+      for (let d = reach; d < most - reach; d++) {
+        const l = light[k * most + d];
+        ridge[k * most + d] = clamp(Math.min(light[k * most + d - reach], light[k * most + d + reach]) - l, 0, 30);
+      }
+    const lines: { at: number; move: Float32Array }[] = [],
+      taken = new Uint8Array(most);
+    for (let round = 0; round < 6; round++) {
+      /* the clearest line that is left: where most of the side has one at about the same depth */
+      let best = { q: 0, d: 0 };
+      for (let d = Math.round(w * 0.045); d < most - slack; d++) {
+        if (taken[d]) continue;
+        let q = 0;
+        for (let part = 0; part < 12; part++) {
+          let top = 0;
+          for (let e = -Math.round(slack / 2); e <= slack / 2; e++) {
+            let v = 0;
+            const a = Math.floor((n * (part + 2)) / 16),
+              b = Math.floor((n * (part + 3)) / 16);
+            for (let k = a; k < b; k++) v += ridge[k * most + clamp(d + e, 0, most - 1)];
+            top = Math.max(top, v / (b - a) - Math.abs(e) * 0.12);
+          }
+          q += Math.min(top, 16);
+        }
+        if (q > best.q) best = { q, d };
+      }
+      if (best.q < 12 * 7) break;
+      const lo = Math.max(reach, best.d - slack),
+        m = Math.min(most - reach, best.d + slack) - lo;
+      for (let d = Math.max(0, best.d - slack); d < Math.min(most, best.d + slack); d++) taken[d] = 1;
+      let v = new Float32Array(m);
+      const back: Int8Array[] = [];
+      for (let k = 0; k < n; k++) {
+        const o = new Float32Array(m),
+          b = new Int8Array(m);
+        for (let d = 0; d < m; d++) {
+          let c = v[d];
+          if (d && v[d - 1] + 7 < c) ((c = v[d - 1] + 7), (b[d] = -1));
+          if (d < m - 1 && v[d + 1] + 7 < c) ((c = v[d + 1] + 7), (b[d] = 1));
+          const deep = d + lo,
+            s = k * step,
+            /* behind the corner the line belongs to the other side */
+            real = s > deep && s < t.n - deep;
+          o[d] = c + (real ? 16 - Math.min(16, ridge[k * most + deep]) : 4);
+        }
+        back.push(b);
+        v = o;
+      }
+      const way = new Float32Array(n);
+      let d = v.indexOf(v.reduce((x, y) => Math.min(x, y)));
+      for (let k = n - 1; k >= 0; k--) ((way[k] = d + lo), (d += back[k][d]));
+      /* is it really there nearly everywhere? */
+      const from = Math.ceil(best.d / step) + 3;
+      let hits = 0;
+      for (let k = from; k < n - from; k++) if (ridge[k * most + way[k]] > 4) hits++;
+      if (hits < (n - 2 * from) * 0.7) continue;
+      const at = [...way].slice(from, n - from).sort((x, y) => x - y)[(n - 2 * from) >> 1];
+      /* knot by knot the line may wander a little: that is the weave */
+      const move = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        let a = 0,
+          c = 0;
+        for (let e = -8; e <= 8; e++) {
+          const g = Math.exp(-(e * e) / 18);
+          ((a += g * way[clamp(k + e, from, n - 1 - from)]), (c += g));
+        }
+        move[k] = a / c - at;
+      }
+      /* a real line leans or bows gently; an ornament that looks like one jumps */
+      let rough = 0;
+      const r = Math.round(n / 14);
+      for (let k = from; k < n - from; k++) {
+        /* the straight piece that fits best around this place */
+        const m = [0, 0, 0, 0, 0];
+        for (let e = -r; e <= r; e += 2) {
+          const g = k + e;
+          if (g < from || g >= n - from) continue;
+          [1, e, e * e, way[g], e * way[g]].forEach((q, i) => (m[i] += q));
+        }
+        const here = (m[3] * m[2] - m[1] * m[4]) / Math.max(1, m[0] * m[2] - m[1] * m[1]);
+        rough += Math.abs(way[k] - here) / (n - 2 * from);
+      }
+      if (rough > w * 0.00095) continue;
+      /* and no two lines right next to each other, nor one that would squeeze the band beside it */
+      if (
+        lines.some((l) => {
+          const gap = Math.abs(l.at - at);
+          return gap < w * 0.02 || l.move.some((v, k) => Math.abs(v - move[k]) > gap * 0.3);
+        })
+      )
+        continue;
+      lines.push({ at, move });
+    }
+    lines.sort((a, b) => a.at - b.at);
+    if (!lines.length) continue;
+    const rim = Math.round(w * 0.04),
+      end = Math.min(w * 0.45, lines[lines.length - 1].at + w * 0.1),
+      deep = Math.ceil(end),
+      row = new Float32Array(deep * 3);
+    for (let s = 0; s < t.n; s++) {
+      const x = clamp(s / step, 0, n - 1.001),
+        k = Math.floor(x),
+        f = x - k,
+        off = lines.map((l) => l.move[k] * (1 - f) + l.move[k + 1] * f),
+        stop = Math.min(deep, s + 1, t.n - s);
+      if (off.every((v) => Math.abs(v) < 0.15)) continue;
+      for (let d = 0; d < stop; d++) {
+        let j = 0;
+        while (j < lines.length && lines[j].at < d) j++;
+        const a = j ? lines[j - 1].at : rim,
+          b = j < lines.length ? lines[j].at : end,
+          e0 = j ? off[j - 1] : 0,
+          e1 = j < lines.length ? off[j] : 0,
+          z = Math.max(0, d + e0 + (e1 - e0) * clamp((d - a) / Math.max(1, b - a), 0, 1)),
+          g = Math.floor(z),
+          r = z - g;
+        for (let c = 0; c < 3; c++) row[d * 3 + c] = p.d[t.at(s, g) * 4 + c] * (1 - r) + p.d[t.at(s, g + 1) * 4 + c] * r;
+      }
+      for (let d = 0; d < stop; d++) for (let c = 0; c < 3; c++) p.d[t.at(s, d) * 4 + c] = row[d * 3 + c];
+    }
+  }
+}
+
+/** the plain stripes and the line right at the edge run round the whole rug: the sides get them from the end, where they are clear */
+export function edging(p: Pic): void {
+  const { w, h } = p,
+    t: Arm = { n: w, at: (s, d) => (h - 1 - d) * w + s },
+    others: Arm[] = [
+      { n: h, at: (s, d) => (h - 1 - s) * w + d },
+      { n: h, at: (s, d) => (h - 1 - s) * w + w - 1 - d },
+      { n: w, at: (s, d) => d * w + s },
+    ],
+    a = Math.round(w * 0.12),
+    b = w - a;
+  /* how deep the plain stripes go; without any there is nothing to do */
+  let even = 0;
+  for (; even < w * 0.03; even++) {
+    const v: number[] = [];
+    for (let s = a; s < b; s += 3) v.push((p.d[t.at(s, even) * 4] + p.d[t.at(s, even) * 4 + 1] + p.d[t.at(s, even) * 4 + 2]) / 3);
+    v.sort((x, y) => x - y);
+    if (v[Math.floor(v.length * 0.8)] - v[Math.floor(v.length * 0.2)] > 26) break;
+  }
+  if (even < w * 0.006) return;
+  /* the line: the darkest place just behind the stripes */
+  const mid = (d: number) =>
+      [0, 1, 2].map((c) => {
+        const v: number[] = [];
+        for (let s = a; s < b; s += 3) v.push(p.d[t.at(s, d) * 4 + c]);
+        return v.sort((x, y) => x - y)[v.length >> 1];
+      }),
+    sum = (v: number[]) => v[0] + v[1] + v[2];
+  let at = even;
+  for (let d = Math.max(3, even - 4); d < even + w * 0.012; d++) if (sum(mid(d)) < sum(mid(at))) at = d;
+  const rim: Rim = { at, line: mid(at), plain: mid(Math.max(1, Math.round(at * 0.45))) };
+  if (sum(rim.plain) - sum(rim.line) < 60) return;
+  straightHem(p, t, rim);
+  let deep = 0,
+    last = 255,
+    first = 0,
+    plain = 0;
+  const light = (i: number) => (p.d[i * 4] + p.d[i * 4 + 1] + p.d[i * 4 + 2]) / 3;
+  for (let d = 0; d < w * 0.035; d++) {
+    let n = 0,
+      m = 0,
+      mm = 0;
+    for (let s = a; s < b; s += 7) {
+      let v = 0;
+      for (let e = 0; e < 7; e++) {
+        const i = t.at(s + e, d);
+        v += (p.d[i * 4] + p.d[i * 4 + 1] + p.d[i * 4 + 2]) / 21;
+      }
+      n++;
+      m += v;
+      mm += v * v;
+    }
+    const sd = Math.sqrt(Math.max(0, mm / n - (m / n) ** 2));
+    /* plain stripes, and then the dark line down to its middle */
+    if (sd > 28 || (sd > 17 && (m / n > last || d > plain + w * 0.01))) break;
+    if (!d) first = m / n;
+    /* behind the line the pattern begins */
+    if (last < first - 12 && m / n > last) break;
+    if (sd <= 17) plain = d;
+    last = m / n;
+    deep = d + 1;
+    if (sd > 17) continue;
+    /* specks across the stripes */
+    for (let s = 0; s < w; s++) {
+      const i = t.at(s, d);
+      if (Math.abs(light(i) - m / n) < 30 + sd) continue;
+      for (let e = 1; e < 40; e++) {
+        const j = [s - e, s + e]
+          .filter((x) => x >= 0 && x < w)
+          .map((x) => t.at(x, d))
+          .find((k) => Math.abs(light(k) - m / n) < 12 + sd);
+        if (j === undefined) continue;
+        for (let c = 0; c < 3; c++) p.d[i * 4 + c] = p.d[j * 4 + c];
+        break;
+      }
+    }
+  }
+  if (deep < w * 0.006) return;
+  for (const o of others) {
+    straightHem(p, o, rim);
+    for (let s = 0; s < o.n; s++)
+      for (let d = 0; d < deep && d <= s && d < o.n - s; d++) {
+        const x = s % (2 * (b - a)),
+          j = t.at(s < b ? s : a + (x < b - a ? x : 2 * (b - a) - 1 - x), d),
+          i = o.at(s, d),
+          f = clamp((deep - d) / 2, 0, 1);
+        for (let c = 0; c < 3; c++) p.d[i * 4 + c] = p.d[i * 4 + c] * (1 - f) + p.d[j * 4 + c] * f;
+      }
+  }
+}
+
 /**
  * Closes the border of the rug all the way round: the corners that lie outside the photo, the place under a sheet of paper, or a whole
  * end that the photo cuts off. What is missing is continued with the same border from further along; the corners are mitred, so that
  * all lines meet; every join is laid where both pieces look alike. false: the photo doesn't show enough of the border for that.
  */
-export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whole: boolean): boolean {
+export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whole: boolean, shown: number[]): boolean {
   const { w, h } = p,
     end =
       (far: boolean, right: boolean): Arm["at"] =>
@@ -788,8 +1131,21 @@ export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whol
         for (let s = 0; s < most; s++)
           for (let d = 0; d < most; d++) {
             const i = t.at(s, d),
-              list = [o.at(s, d), t.at(s + 3, d), t.at(s, d + 3), t.at(s + 6, d), t.at(s, d + 6)];
-            if (known[i] || Math.abs(s - d) > 9) continue;
+              list = [
+                /* the other corners show the same */
+                ends(far, !right).at(s, d),
+                ends(!far, right).at(s, d),
+                ends(!far, !right).at(s, d),
+                sides(far, !right).at(s, d),
+                sides(!far, right).at(s, d),
+                sides(!far, !right).at(s, d),
+                o.at(s, d),
+                t.at(s + 3, d),
+                t.at(s, d + 3),
+                t.at(s + 6, d),
+                t.at(s, d + 6),
+              ];
+            if (known[i] || Math.abs(s - d) > w * 0.05) continue;
             const j = list.find((k) => known[k]);
             if (j === undefined) continue;
             for (let c = 0; c < 3; c++) p.d[i * 4 + c] = p.d[j * 4 + c];
@@ -799,25 +1155,104 @@ export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whol
       }
   };
 
-  /* a hair along an edge that the photo doesn't show gets the colour next to it */
+  /* a hair along an edge that the photo doesn't show gets what is next to it */
+  const hair = new Map<number, number>();
   for (const t of [ends(false, false), sides(false, false), sides(false, true)])
     for (let s = 0; s < t.n; s++) {
       let d = 0;
       while (d < w * 0.022 && !known[t.at(s, d)]) d++;
       if (!d || d >= w * 0.022 || s < d + 3 || t.n - 1 - s < d + 3) continue;
-      /* a plain edge, without stripes */
-      const j = t.at(s, d + 2),
-        near: number[] = [];
-      for (let e = -36; e <= 36; e += 3)
-        if (s + e >= 0 && s + e < t.n && known[t.at(s + e, d + 2)]) near.push(t.at(s + e, d + 2));
-      const plain = [0, 1, 2].map((c) => near.map((q) => p.d[q * 4 + c]).sort((x, y) => x - y)[near.length >> 1]);
+      hair.set(t.at(0, 1), Math.max(hair.get(t.at(0, 1)) ?? 0, d + 2));
       for (let k = 0; k < d + 2; k++) {
-        const i = t.at(s, k);
-        for (let c = 0; c < 3; c++) p.d[i * 4 + c] = plain[c];
+        const i = t.at(s, k),
+          /* never a second line at the edge: with a plain stripe there, only the stripe goes on */
+          j = t.at(s, whole ? d + 2 + (k % 2) : 2 * d + 4 - k);
+        for (let c = 0; c < 3; c++) p.d[i * 4 + c] = p.d[j * 4 + c];
         known[i] = 1;
         vague[i] = vague[j];
       }
     }
+  /**
+   * The photo shows the outer edge of the rug only in places. The clearest straight piece of it goes round the whole rug, up to a place
+   * where the border is calm, so that the edge is the same on all sides.
+   */
+  const hem = () => {
+    const all = [near, L, R, ends(true, false)],
+      light = (i: number) => (p.d[i * 4] + p.d[i * 4 + 1] + p.d[i * 4 + 2]) / 3;
+    let deep = 0,
+      calm = Infinity;
+    for (let d = Math.round(w * 0.03); d < w * 0.075; d++) {
+      let q = 0;
+      for (const t of all) {
+        let m = 0,
+          mm = 0,
+          n = 0;
+        for (let s = Math.round(w * 0.15); s < t.n - w * 0.15; s += 3) {
+          const v = light(t.at(s, d));
+          ((m += v), (mm += v * v), n++);
+        }
+        q += Math.sqrt(Math.max(0, mm / n - (m / n) ** 2));
+      }
+      if (q < calm) ((calm = q), (deep = d));
+    }
+    /* the piece: sharp, and with lines that run straight */
+    const len = Math.round(w * 0.3);
+    let best = { q: Infinity, t: L, s: 0 };
+    for (const t of [L, R])
+      for (let s0 = Math.round(w * 0.12); s0 + len < t.n - w * 0.12; s0 += Math.round(w * 0.02)) {
+        let soft = 0,
+          n = 0,
+          bent = 0;
+        const parts = [0, 1, 2, 3].map(() => new Float32Array(deep));
+        for (let s = s0; s < s0 + len; s += 2)
+          for (let d = 0; d < deep; d++) {
+            const i = t.at(s, d);
+            soft += known[i] ? vague[i] : 5;
+            n++;
+            parts[Math.floor(((s - s0) / len) * 4)][d] += light(i) / (len / 8);
+          }
+        for (const o of parts)
+          for (let d = 0; d < deep; d++) bent += Math.abs(o[d] - (parts[0][d] + parts[1][d] + parts[2][d] + parts[3][d]) / 4);
+        const q = (soft / n) * 40 + bent / deep / 4;
+        if (q < best.q) best = { q, t, s: s0 };
+      }
+    const skip = hair.get(best.t.at(0, 1)) ?? 0,
+      strip = new Float32Array(len * deep * 3),
+      blurry = new Float32Array(len * deep);
+    for (let s = 0; s < len; s++)
+      for (let d = 0; d < deep; d++) {
+        const i = best.t.at(best.s + s, Math.min(deep, Math.round(skip + (d * (deep - skip)) / deep)));
+        blurry[s * deep + d] = vague[i];
+        for (let c = 0; c < 3; c++) strip[(s * deep + d) * 3 + c] = p.d[i * 4 + c];
+      }
+    /* the same light as the border next to it */
+    const g = [0, 1, 2].map((c) => {
+      let a = 0,
+        b = 0,
+        n = 0,
+        m = 0;
+      for (const t of all)
+        for (let s = Math.round(w * 0.15); s < t.n - w * 0.15; s += 2)
+          for (let d = deep - 4; d < deep + 5; d++) ((a += p.d[t.at(s, d) * 4 + c]), n++);
+      for (let s = 0; s < len; s++) for (let d = deep - 4; d < deep + 5; d++) ((b += p.d[best.t.at(best.s + s, d) * 4 + c]), m++);
+      return clamp((a / n + 2) / (b / m + 2), 0.75, 1.7);
+    });
+    for (const t of all)
+      for (let s = 0; s < t.n; s++) {
+        const u = Math.min(s, t.n - 1 - s),
+          x = u % (2 * len),
+          k = x < len ? x : 2 * len - 1 - x;
+        for (let d = 0; d < deep && d <= u; d++) {
+          const i = t.at(s, d),
+            f = clamp((deep - d) / 4, 0, 1);
+          for (let c = 0; c < 3; c++)
+            p.d[i * 4 + c] = p.d[i * 4 + c] * (1 - f) + clamp(strip[(k * deep + d) * 3 + c] * g[c], 0, 255) * f;
+          if (f > 0.5) vague[i] = blurry[k * deep + d];
+          known[i] = 1;
+        }
+      }
+  };
+
   const near = ends(false, false),
     [L, R] = [sides(false, false), sides(false, true)];
   if (whole) {
@@ -829,6 +1264,10 @@ export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whol
     rest();
     return true;
   }
+  /* a long side that is mostly outside the photo gets the border of the other one */
+  const cut = Math.round(w * 0.02);
+  if (shown[1] < shown[0] * 0.6) lay(R, h, L.at, cut);
+  else if (shown[0] < shown[1] * 0.6) lay(L, h, R.at, cut);
   /* the near end isn't completely in the photo: the long sides show the same border */
   const holes = [L, R].map((t) => {
       let n = 0;
@@ -875,6 +1314,7 @@ export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whol
   corner(sides(true, false), ends(true, false));
   corner(sides(true, true), ends(true, true));
   rest();
+  hem();
   return true;
 }
 
@@ -882,7 +1322,7 @@ export function closeBorder(p: Pic, known: Uint8Array, vague: Float32Array, whol
  * Lays the lines of the border at the same distance from the edge on every side, and straight: each piece of the border is compared
  * with the mean of the side that shows it best.
  */
-export function alignBorder(p: Pic, known: Uint8Array, vague: Float32Array): void {
+export function alignBorder(p: Pic, known: Uint8Array, vague: Float32Array, whole: boolean): void {
   const { w, h } = p,
     arms: Arm[] = [
       { n: w, at: (s, d) => (h - 1 - d) * w + s },
@@ -915,7 +1355,7 @@ export function alignBorder(p: Pic, known: Uint8Array, vague: Float32Array): voi
         for (let d = 0; d < w * 0.2; d += 3) v += known[t.at(s, d)] ? 1.2 - vague[t.at(s, d)] : -2;
       return v / t.n;
     },
-    lead = arms.reduce((a, b) => (seen(b) > seen(a) ? b : a)),
+    lead = whole ? arms[0] : arms.reduce((a, b) => (seen(b) > seen(a) ? b : a)),
     ref = mean(lead, lead.n * 0.2, lead.n * 0.8);
   /** how far the line at distance c lies off the one of the reference */
   const off = (line: Line, c: number, reach: number): [number, number] => {
@@ -983,7 +1423,8 @@ export function alignBorder(p: Pic, known: Uint8Array, vague: Float32Array): voi
         const x = clamp(s / size - 0.5, 0, n - 1.001),
           k = Math.floor(x),
           f = x - k,
-          stop = Math.min(deep, s + 1, t.n - s);
+          /* through the corners as well, so that no line of the border breaks there */
+          stop = deep;
         for (let d = 0; d < stop; d++) {
           const y = Math.max(-0.5, d / gap - 0.5),
             m = Math.floor(y),
@@ -1013,7 +1454,7 @@ export function alignBorder(p: Pic, known: Uint8Array, vague: Float32Array): voi
  * The middle of the long sides is far from the camera and soft in the photo. The same pattern of the border is there once more, sharp,
  * near the camera: every soft piece looks for its sharp twin and takes over the fine lines from it. Colours and shapes stay its own.
  */
-export function sharpTwins(p: Pic, vague: Float32Array): void {
+export function sharpTwins(p: Pic, vague: Float32Array, ends: boolean): void {
   const { w, h } = p,
     arms: Arm[] = [
       { n: w, at: (s, d) => (h - 1 - d) * w + s },
@@ -1037,8 +1478,9 @@ export function sharpTwins(p: Pic, vague: Float32Array): void {
     grid: number[][] = [];
   for (let a = 0; a < size; a += st) for (let b = 0; b < size; b += st) grid.push([a, b]);
   const G = grid.length;
-  for (const t of arms.slice(1))
-    for (let s0 = Math.round(w * 0.1); s0 + size < h - w * 0.1; s0 += hop)
+  const far: Arm = { n: w, at: (s, d) => d * w + s };
+  for (const t of ends ? [...arms, far] : arms.slice(1))
+    for (let s0 = Math.round(w * 0.1); s0 + size < t.n - w * 0.1; s0 += hop)
       for (let d0 = 0; d0 + size <= most; d0 += hop) {
         if (vague[t.at(s0 + hop, d0 + hop)] < 0.25) continue;
         const me = new Float32Array(G * 3),
@@ -1078,13 +1520,14 @@ export function sharpTwins(p: Pic, vague: Float32Array): void {
         };
         for (const o of arms)
           for (const sign of [1, -1]) for (let to = 0; to < Math.min(o.n, w); to += 3) test(o, sign, to, 0, 3);
-        if (best.q < 0.45) continue;
+        if (best.q < 0.6) continue;
         const b = { ...best };
         best.q = 0;
         for (let e = -4; e <= 4; e++) for (let f = -4; f <= 4; f++) test(b.o, b.sign, b.to + e, f, 1);
         const { q, o, sign, to, dd } = best;
-        if (q < 0.6) continue;
-        const good = (q - 0.55) ** 2;
+        /* only a real twin: anything less would change the design */
+        if (q < 0.86) continue;
+        const good = (q - 0.8) ** 2 * 6;
         for (let a = 0; a < size; a++)
           for (let d = 0; d < size && d0 + d < w / 2; d++) {
             const i = t.at(s0 + a, d0 + d),
@@ -1162,6 +1605,7 @@ function sheet(p: Pic, known: Uint8Array, end: number): number[] | null {
   const seen = new Uint8Array(w * h);
   let best: number[] | null = null,
     most = 0;
+  const parts: number[][] = [];
   for (let i = y0 * w; i < w * h; i++) {
     if (!is[i] || seen[i]) continue;
     const todo = [i],
@@ -1191,10 +1635,19 @@ function sheet(p: Pic, known: Uint8Array, end: number): number[] | null {
     }
     const bw = box[2] - box[0] + 1,
       bh = box[3] - box[1] + 1;
+    if (n > 5) parts.push(box);
     if (bw > w * 0.05 && bw < w * 0.24 && bh > h * 0.007 && bh < h * 0.16 && n > bw * bh * 0.55 && n > most)
       ((most = n), (best = box));
   }
   if (!best) return null;
+  /* a line of writing cuts the sheet into pieces: they belong together */
+  for (let k = 0; k < 3; k++)
+    for (const b of parts) {
+      const wide = Math.max(best[2], b[2]) - Math.min(best[0], b[0]),
+        gap = Math.max(best[1], b[1]) - Math.min(best[3], b[3]);
+      if (gap < h * 0.014 && wide < w * 0.2 && wide < (best[2] - best[0]) * 1.35)
+        best = [Math.min(best[0], b[0]), Math.min(best[1], b[1]), Math.max(best[2], b[2]), Math.max(best[3], b[3])];
+    }
   const f = p.w / w,
     m = p.w * 0.008,
     box = [best[0] * f - m, best[1] * f - m, (best[2] + 1) * f + m, (best[3] + 1) * f + m].map(Math.round);

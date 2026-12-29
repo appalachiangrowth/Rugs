@@ -257,7 +257,8 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       try {
         const pic = await loadPic(cover.url);
         if (late) return;
-        const H = 960,
+        /* the size the server saves it in, so that this is exactly the picture customers get */
+        const H = Math.round(Math.min(1560, 3200 / rugShape(w, l))),
           W = Math.max(40, Math.round(H * rugShape(w, l))),
           whole = await work("make", { pic, W, H, inset: FRINGE / (1 + 2 * FRINGE), widthFt: w, lengthFt: l }),
           c = document.createElement("canvas");
@@ -293,6 +294,9 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
       hint = `The rug in the photo looks much longer and narrower than ${typed}. Please check the size: with a wrong size the picture can't show the real rug.`;
     else if (whole && l / w > long * 1.25)
       hint = `The rug in the photo looks shorter and wider than ${typed}. Please check the size: with a wrong size the picture can't show the real rug.`;
+    else if (!whole)
+      hint =
+        "This photo cuts off an end of the rug. The missing part is filled in from the rest of it, so it won't be exact. For an exact picture, use a photo that shows all four corners.";
   } else if (img && sized && kind === "flat" && goodCorners(corners)) {
     const side = (a: Point, b: Point) => Math.hypot((a.x - b.x) * img.naturalWidth, (a.y - b.y) * img.naturalHeight);
     const seen =
