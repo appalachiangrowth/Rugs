@@ -25,7 +25,7 @@ It runs on http://127.0.0.1:4110. Start the frontend too; visitors and admins on
 | `npm run build` | `prisma generate`, then builds `dist/main.js` |
 | `npx prisma migrate deploy` | brings the tables up to date |
 | `npx prisma db seed` | first content and admin. Safe to repeat: it never overwrites or brings back anything |
-| `npm run admin:reset` | forgotten password: gives `ADMIN_EMAIL` the password in `ADMIN_PASSWORD` |
+| `npm run admin:reset` | forgotten email or password: sets the admin's sign-in to `ADMIN_EMAIL` and `ADMIN_PASSWORD` |
 | `npm run db:migrate -- --name what-changed` | after editing `prisma/schema.prisma`, on your own computer only |
 
 ## Folders

@@ -21,7 +21,7 @@ export async function api<T = void>(path: string, { method = "GET", json, form }
   } catch {
     throw new ApiError(0, "The server can’t be reached. Please check that the backend is running.");
   }
-  if (r.status === 401 && path !== "/auth/login" && path !== "/auth/password") {
+  if (r.status === 401 && !["/auth/login", "/auth/password", "/auth/email"].includes(path)) {
     location.href = "/admin/login";
     return new Promise(() => {});
   }

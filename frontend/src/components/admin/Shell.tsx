@@ -11,7 +11,7 @@ const LINKS = [
   ["/admin/pictures", "Hero pictures"],
   ["/admin/contact-details", "Contact details"],
   ["/admin/messages", "Messages"],
-  ["/admin/account", "Password"],
+  ["/admin/account", "Email and password"],
 ] as const;
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -20,10 +20,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [waiting, setWaiting] = useState(0);
 
   useEffect(() => {
-    api<{ email: string }>("/auth/me").then(
-      (u) => setEmail(u.email),
-      () => setEmail(""),
-    );
+    const load = () =>
+      api<{ email: string }>("/auth/me").then(
+        (u) => setEmail(u.email),
+        () => {},
+      );
+    load();
+    window.addEventListener("email-changed", load);
+    return () => window.removeEventListener("email-changed", load);
   }, []);
 
   useEffect(() => {

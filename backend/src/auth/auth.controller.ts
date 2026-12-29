@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Throttle } from "@nestjs/throttler";
 import type { AdminUser } from "@prisma/client";
@@ -27,6 +38,16 @@ class PasswordDto {
   @MinLength(10, { message: "The new password needs at least 10 characters." })
   @MaxLength(200)
   next: string;
+}
+
+class EmailDto {
+  @IsString()
+  @MaxLength(200)
+  current: string;
+
+  @IsEmail({}, { message: "Please check the new email address." })
+  @MaxLength(200)
+  email: string;
 }
 
 const DAYS = 7;
@@ -84,6 +105,23 @@ export class AuthController {
     const user = await this.db.adminUser.update({
       where: { id: req.admin.id },
       data: { passwordHash: await hashPassword(dto.next), tokenVersion: { increment: 1 } },
+    });
+    return this.signIn(res, user);
+  }
+  /** changes the email the admin signs in with */
+  @Post("email")
+  @HttpCode(200)
+  @UseGuards(AdminGuard)
+  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  async email(@Req() req: AdminRequest, @Body() dto: EmailDto, @Res({ passthrough: true }) res: Response) {
+    if (!(await checkPassword(dto.current, req.admin.passwordHash)))
+      throw new UnauthorizedException("The current password is not right.");
+    const email = dto.email.toLowerCase(),
+      other = await this.db.adminUser.findUnique({ where: { email } });
+    if (other && other.id !== req.admin.id) throw new ConflictException("Another admin already uses this email.");
+    const user = await this.db.adminUser.update({
+      where: { id: req.admin.id },
+      data: { email, tokenVersion: { increment: 1 } },
     });
     return this.signIn(res, user);
   }

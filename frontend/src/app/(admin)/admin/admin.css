@@ -193,6 +193,11 @@ textarea {
 .panel h2 + .muted {
   margin: 6px 0 18px;
 }
+.panel h2 + .field,
+.panel h2 + .good,
+.panel h2 + .error {
+  margin-top: 16px;
+}
 .button {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,6 @@
 /* npx prisma db seed      : the first contact details, the 30 starting rugs and the admin. Safe to run on every deploy:
                              it never changes or brings back anything that was edited or deleted in the admin panel.
-   npm run admin:reset     : gives ADMIN_EMAIL the password in ADMIN_PASSWORD (for a forgotten password). */
+   npm run admin:reset     : sets the admin's sign-in to ADMIN_EMAIL and ADMIN_PASSWORD (for a forgotten email or password). */
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { cp, mkdir, readFile } from "fs/promises";
@@ -33,17 +33,17 @@ async function admin(reset: boolean) {
       console.warn("Admin: none yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env and run this again.");
     return;
   }
-  const found = await db.adminUser.findUnique({ where: { email } });
-  if (found && !reset) return console.log("Admin: already there, password not changed.");
+  const all = await db.adminUser.findMany();
+  /* the email may have been changed in the admin panel, so any admin counts: the first one is never made a second time */
+  if (all.length && !reset) return console.log("Admin: already there, nothing changed.");
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("ADMIN_EMAIL is not an email address.");
   if (password.length < 10) throw new Error("ADMIN_PASSWORD needs at least 10 characters.");
-  const passwordHash = await hashPassword(password);
-  await db.adminUser.upsert({
-    where: { email },
-    create: { email, passwordHash },
-    update: { passwordHash, tokenVersion: { increment: 1 } },
-  });
-  console.log(found ? "Admin: password changed, other devices are signed out." : `Admin: ${email} added.`);
+  const passwordHash = await hashPassword(password),
+    found = all.find((a) => a.email === email) ?? (all.length === 1 ? all[0] : undefined);
+  if (found)
+    await db.adminUser.update({ where: { id: found.id }, data: { email, passwordHash, tokenVersion: { increment: 1 } } });
+  else await db.adminUser.create({ data: { email, passwordHash } });
+  console.log(found ? `Admin: ${email} has the new password, other devices are signed out.` : `Admin: ${email} added.`);
 }
 
 async function main() {
