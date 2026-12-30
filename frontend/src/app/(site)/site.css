@@ -8593,7 +8593,8 @@ html:not(.js) .heroU {
   padding: 34px 0 0;
   border-top: 1px solid rgba(176, 141, 87, 0.45);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 380px));
+  justify-content: center;
   gap: 20px;
 }
 .hf3 li {

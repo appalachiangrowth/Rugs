@@ -96,14 +96,6 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
               <b>Professional Rug Care</b>
               <span>{"Cleaning, repair & restoration"}</span>
             </li>
-            <li>
-              <Icon>
-                <path d="M12 21.500s7.500-6.600 7.500-12A7.500 7.500 0 0 0 4.500 9.500c0 5.400 7.500 12 7.500 12z" />
-                <circle cx="12" cy="9.500" r="2.600" />
-              </Icon>
-              <b>{settings.streetShort}</b>
-              <span>Visit our gallery</span>
-            </li>
           </ul>
         </div>
       </div>
