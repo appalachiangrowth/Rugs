@@ -1,6 +1,48 @@
 import type { SiteProps } from "./props";
 import RugCard from "./RugCard";
 
+const Icon = ({ children }: { children: React.ReactNode }) => (
+  <svg
+    className="ic"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const COLLECTIONS = [
+  {
+    key: "New Arrivals",
+    name: "New Arrivals",
+    color: "#b88b42",
+    icon: (
+      <path d="M11.500 4l2.300 6.200 6.200 2.300-6.200 2.300-2.300 6.200-2.300-6.200L3 12.500l6.200-2.300zM19.500 2.500v5M17 5h5M4.500 17.500v4M2.500 19.500h4" />
+    ),
+  },
+  {
+    key: "Wool",
+    name: "Wool Rugs",
+    color: "#a46b48",
+    icon: (
+      <path d="M12 3l9.500 4.700L12 12.400 2.500 7.700zM2.500 12.300L12 17l9.500-4.700M2.500 16.900l9.500 4.700 9.500-4.700" />
+    ),
+  },
+  {
+    key: "Silk",
+    name: "Silk Rugs",
+    color: "#537c78",
+    icon: <path d="M20.200 12.200a6 6 0 0 0-8.500-8.500L5 10.500V19h8.500zM16 8L2 22M17.500 15H9" />,
+  },
+  { key: "Tribal", name: "Tribal & Kazak", color: "#862f3b", icon: <path d="M12 2.500l9.500 9.500-9.500 9.500L2.500 12z" /> },
+  { key: "Runners", name: "Runners", color: "#304b68", icon: <rect x="7" y="2.500" width="10" height="19" rx="1.500" /> },
+];
+
 export default function Home({ settings, images, mapsUrl, telUrl, featured, maxLength, page }: SiteProps) {
   return (
     <section hidden={page !== "home"} className="page" data-page="home" id="p-home">
@@ -15,170 +57,103 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
           />
           <div className="acts hon">
             <button className="btn pri" data-go3d="">
-              {"Walk the 3D Showroom "}
+              {"Enter the 3D Showroom "}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
             <button className="btn light" data-viz="-1">
-              See a rug in your room
+              View a Rug in Your Room
             </button>
           </div>
         </div>
         <div className="hcopy wrap">
-          <div>
-            <div className="eyebrow">Family‑owned rug gallery</div>
-            <h1 className="hl">
-              {"Rugs woven by hand, "}
-              <em>chosen</em>
-              {" with care."}
+          <div className="hart">
+            <div className="hartk">Tribal Rugs Gallery</div>
+            <h1>
+              {"The Art of "}
+              <br />
+              Handmade Rugs
             </h1>
+            <p>Discover an exceptional collection of handcrafted rugs, rich in heritage, artistry, and timeless beauty.</p>
+            <a className="hartb" href="/our-rugs" data-r="rugs">
+              Explore Our Collection
+            </a>
           </div>
-          <div>
-            <p>
-              Hand‑knotted wool and silk rugs from master weavers, plus expert cleaning and repair for the rugs you already love.
-            </p>
-            <div className="acts hbelow">
-              <button className="btn pri" data-go3d="">
-                {"Walk the 3D Showroom "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </button>
-              <button className="btn ghost" data-viz="-1">
-                See a rug in your room
-              </button>
-            </div>
-          </div>
-          <div className="hf2">
-            <div>
-              <b>Hand‑knotted</b>
-              <span>Every rug is one of a kind</span>
-            </div>
-            <div>
-              <b>{"Cleaning & repair"}</b>
-              <span>With pick‑up and delivery</span>
-            </div>
-            <div>
-              <b>{`${settings.streetShort}, ${settings.city}`}</b>
-              <span>Visit the gallery</span>
-            </div>
-          </div>
+          <ul className="hf3">
+            <li>
+              <Icon>
+                <rect x="5.300" y="5.300" width="13.400" height="13.400" rx="2" transform="rotate(45 12 12)" />
+              </Icon>
+              <b>Authentic Handmade Rugs</b>
+              <span>Timeless craftsmanship</span>
+            </li>
+            <li>
+              <Icon>
+                <path d="M10.500 5c.7 4.600 2.900 6.800 7.500 7.500-4.600.7-6.800 2.900-7.500 7.500-.7-4.600-2.900-6.800-7.500-7.500 4.600-.7 6.800-2.900 7.500-7.500z" />
+                <circle cx="18.800" cy="5" r="1.900" />
+              </Icon>
+              <b>Professional Rug Care</b>
+              <span>{"Cleaning, repair & restoration"}</span>
+            </li>
+            <li>
+              <Icon>
+                <path d="M12 21.500s7.500-6.600 7.500-12A7.500 7.500 0 0 0 4.500 9.500c0 5.400 7.500 12 7.500 12z" />
+                <circle cx="12" cy="9.500" r="2.600" />
+              </Icon>
+              <b>{settings.streetShort}</b>
+              <span>Visit our gallery</span>
+            </li>
+          </ul>
         </div>
       </div>
       <div className="mq" aria-hidden="true">
         <section className="mqi">
           <div>
-            <span>Hand‑knotted</span>
-            <span>Hand‑spun wool</span>
-            <span>Natural dyes</span>
-            <span>One of a kind</span>
-            <span>Rug cleaning</span>
-            <span>Expert repair</span>
-            <span>{"Pick‑up & delivery"}</span>
+            <span>Hand‑Knotted</span>
+            <span>Hand‑Spun Wool</span>
+            <span>Natural Dyes</span>
+            <span>One of a Kind</span>
+            <span>Rug Cleaning</span>
+            <span>Expert Repair</span>
+            <span>{"Pick‑Up & Delivery"}</span>
             <span>Roanoke, Virginia</span>
-            <span>Hand‑knotted</span>
-            <span>Hand‑spun wool</span>
-            <span>Natural dyes</span>
-            <span>One of a kind</span>
-            <span>Rug cleaning</span>
-            <span>Expert repair</span>
-            <span>{"Pick‑up & delivery"}</span>
+            <span>Hand‑Knotted</span>
+            <span>Hand‑Spun Wool</span>
+            <span>Natural Dyes</span>
+            <span>One of a Kind</span>
+            <span>Rug Cleaning</span>
+            <span>Expert Repair</span>
+            <span>{"Pick‑Up & Delivery"}</span>
             <span>Roanoke, Virginia</span>
           </div>
         </section>
       </div>
-      <section className="sbc" aria-label="Shop by collection">
-        <div className="sbcc">
-          <div className="sbcp">
-            <img
-              className="sbcb"
-              src="/images/four-handmade-rugs-in-red-ivory-and-navy-standing-ag.webp"
-              width="1672"
-              height="941"
-              loading="lazy"
-              alt="Four handmade rugs in red, ivory and navy standing against a sunlit wall"
-            />
-          </div>
-          <div className="sbct">
-            <div className="sbce">
-              <span>Shop by collection</span>
-            </div>
-            <h2>
-              {"Five collections, "}
-              <br />
-              <em>one</em>
-              {" gallery."}
-            </h2>
-            <button className="btn" data-f="All">
-              {"View every rug "}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 12h16M14 6l6 6-6 6" />
-              </svg>
-            </button>
-          </div>
-          <div className="sbcl" id="colls">
-            <button data-f="New Arrivals" aria-label="Browse New Arrivals">
-              <b className="sri">
-                <img src="/images/showroom-room-1.webp" width="238" height="238" alt="" />
-              </b>
-              <span>New Arrivals</span>
-              <i className="sgo">
-                {"Shop "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+      <section className="clx" aria-labelledby="clxh">
+        <div className="clxp">
+          <img
+            src="/images/two-women-weaving-a-rug-on-a-loom.webp"
+            width="1536"
+            height="1024"
+            loading="lazy"
+            alt="Two women weaving a red, navy, and ivory rug by hand on a wooden loom"
+          />
+        </div>
+        <h2 id="clxh">Explore Our Rug Collections</h2>
+        <div className="clxk">Tribal Rugs Gallery</div>
+        <div className="clxg" id="colls">
+          {COLLECTIONS.map((c) => (
+            <button key={c.key} data-f={c.key} style={{ "--ic": c.color } as React.CSSProperties}>
+              <Icon>{c.icon}</Icon>
+              <b>{c.name}</b>
+              <span>
+                {"Explore "}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M4 12h15M13 6l6 6-6 6" />
                 </svg>
-              </i>
+              </span>
             </button>
-            <button data-f="Wool" aria-label="Browse Wool Rugs">
-              <b className="sri">
-                <img src="/images/showroom-room-2.webp" width="238" height="238" alt="" />
-              </b>
-              <span>Wool Rugs</span>
-              <i className="sgo">
-                {"Shop "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M4 12h15M13 6l6 6-6 6" />
-                </svg>
-              </i>
-            </button>
-            <button data-f="Silk" aria-label="Browse Silk Rugs">
-              <b className="sri">
-                <img src="/images/showroom-room-3.webp" width="238" height="238" alt="" />
-              </b>
-              <span>Silk Rugs</span>
-              <i className="sgo">
-                {"Shop "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M4 12h15M13 6l6 6-6 6" />
-                </svg>
-              </i>
-            </button>
-            <button data-f="Tribal" aria-label={"Browse Tribal & Kazak"}>
-              <b className="sri">
-                <img src="/images/showroom-room-4.webp" width="238" height="238" alt="" />
-              </b>
-              <span>{"Tribal & Kazak"}</span>
-              <i className="sgo">
-                {"Shop "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M4 12h15M13 6l6 6-6 6" />
-                </svg>
-              </i>
-            </button>
-            <button data-f="Runners" aria-label="Browse Runners">
-              <b className="sri">
-                <img src="/images/showroom-room-5.webp" width="238" height="238" alt="" />
-              </b>
-              <span>Runners</span>
-              <i className="sgo">
-                {"Shop "}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M4 12h15M13 6l6 6-6 6" />
-                </svg>
-              </i>
-            </button>
-          </div>
+          ))}
         </div>
       </section>
       <section className="wm" aria-label="Welcome to Tribal Rugs Gallery">
@@ -193,36 +168,35 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
           </div>
           <div className="wme">Welcome to Tribal Rugs Gallery</div>
           <h2>
-            {"A family rug gallery in Roanoke, "}
-            <em>since 2017.</em>
+            {"Roanoke’s Family‑Owned Rug Gallery "}
+            <em>Since 2017</em>
           </h2>
-          <p>Handmade rugs, chosen by our family for the homes of central Virginia.</p>
+          <p>Handmade rugs, hand‑selected by our family for homes across central Virginia.</p>
         </div>
         <div className="mrbc rv">
           <img
-            src="/images/corner-of-a-red-and-navy-floral-rug-on-marble-beside.webp"
-            width="1622"
-            height="872"
+            src="/images/handmade-rug-hanging-on-a-gallery-wall.webp"
+            width="1600"
+            height="800"
             loading="lazy"
-            alt="Corner of a red and navy floral rug on marble, beside three rug pattern samples in navy, teal and red"
+            alt="Handmade red and navy rug hanging on a sunlit wall, beside folded rugs on a wooden bench"
           />
         </div>
         <div className="wmb">
           <div className="wml rv">
             <h3>
-              {"Rugs that take months to weave, and a "}
-              <em>lifetime</em>
-              {" to wear in."}
+              {"Months to Weave. "}
+              <em>Made to Last.</em>
             </h3>
-            <p>We sell handcrafted rugs from trained artisans whose families have woven for generations.</p>
+            <p>Our rugs are handcrafted by skilled artisans whose families have been weaving for generations.</p>
             <div className="wmf">
               <button className="btn pri" data-r="story">
-                {"Read our story "}
+                {"Read Our Story "}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
               </button>
-              <span>The Hassanzada family</span>
+              <span>The Hassanzada Family</span>
             </div>
           </div>
           <div className="wmr rv d1">
@@ -242,8 +216,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                   </svg>
                 </i>
                 <div>
-                  <b>Woven by hand</b>
-                  <span>Every knot tied by a weaver.</span>
+                  <b>Handwoven Quality</b>
+                  <span>Every knot is tied by hand.</span>
                 </div>
               </li>
               <li>
@@ -263,8 +237,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                   </svg>
                 </i>
                 <div>
-                  <b>Chosen by family</b>
-                  <span>We pick each rug ourselves.</span>
+                  <b>Family‑Selected</b>
+                  <span>We personally choose every rug.</span>
                 </div>
               </li>
               <li>
@@ -283,8 +257,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                   </svg>
                 </i>
                 <div>
-                  <b>Looked after for life</b>
-                  <span>Cleaning and repair in our own workshop.</span>
+                  <b>Expert Rug Care</b>
+                  <span>Professional cleaning and repair in our own workshop.</span>
                 </div>
               </li>
             </ul>
@@ -294,11 +268,11 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
       <div className="sec ftd" style={{ paddingTop: "0" }}>
         <div className="wrap shead">
           <div>
-            <div className="eyebrow rv">Featured rugs</div>
-            <h2 className="hl">On the gallery floor now.</h2>
+            <div className="eyebrow rv">In the Gallery Now</div>
+            <h2 className="hl">Featured Handmade Rugs</h2>
           </div>
           <a className="link rv d2" data-r="rugs">
-            Shop all rugs →
+            Shop All Rugs →
           </a>
         </div>
         <div className="feat" id="feat">
@@ -317,11 +291,11 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
           <span />
         </div>
         <h2>
-          {"Walk the Gallery "}
-          <em>from home.</em>
+          {"Explore Our "}
+          <em>Virtual Showroom</em>
         </h2>
       </div>
-      <section className="sr-band w3" aria-label="Walk the Gallery from home: the 3D showroom">
+      <section className="sr-band w3" aria-label="Virtual showroom">
         <img
           className="w3b"
           src="/images/a-sunlit-gallery-with-a-large-navy-red-and-ivory-rug.webp"
@@ -338,8 +312,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
           </span>
           <p>
-            {"Explore our premium rugs in a "}
-            <em>stunning 3D showroom.</em>
+            {"Browse our rugs in an "}
+            <em>immersive 3D showroom.</em>
           </p>
           <button className="w3go" data-go3d="">
             {"Enter the Showroom "}
@@ -356,7 +330,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
           </button>
           <div className="srneed">
-            This preview can’t run the 3D showroom. Download the page and open it in Chrome to walk through it.
+            The 3D showroom isn’t supported in this browser. Please try the latest version of Chrome, Edge, or Safari.
           </div>
         </div>
       </section>
@@ -370,10 +344,10 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
             <span />
           </div>
-          <div className="wme">See it in your room</div>
+          <div className="wme">Room Visualizer</div>
           <h2>
-            {"Try it on your floor "}
-            <em>before it’s on your floor.</em>
+            {"Visualize a Rug "}
+            <em>in Your Home</em>
           </h2>
         </div>
         <div className="rmb">
@@ -383,7 +357,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             <div className="rb-tag">
               <i />
               <span id="rbt">
-                {"Living room · "}
+                {"Living Room · "}
                 <b>Ivory Heriz</b>
                 {" · 8 × 10 ft"}
               </span>
@@ -391,12 +365,12 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
           </div>
           <div className="rmt">
             <p className="rv">
-              Pick a styled room, or type in your room’s size and we’ll build it for you. The rug appears at its real size; drag
-              it, turn it, swap it.
+              Choose a styled room, or enter your room’s dimensions and we’ll create it for you. Every rug appears at its actual
+              size, so you can move it, rotate it, or try a different one.
             </p>
             <div className="rthumbs rv d2" id="rthumbs" />
             <button className="btn pri rv d3" data-viz="-1">
-              {"Open the room planner "}
+              {"Try the Room Visualizer "}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -422,7 +396,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
               <em>Cleaning</em>
               {" & Repair"}
             </h2>
-            <p>Restore the beauty of your rugs with our professional care.</p>
+            <p>Restore the beauty of your rugs with professional care.</p>
           </div>
           <div className="cgg">
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
@@ -443,7 +417,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Deep Cleaning</b>
-              <small>Remove dirt and allergens</small>
+              <small>Removes dirt and allergens</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -462,7 +436,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Professional Wash</b>
-              <small>Get a fresh and clean rug</small>
+              <small>For a fresh, clean rug</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -481,7 +455,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Rug Repair</b>
-              <small>Fix tears and damage</small>
+              <small>Fixes tears and damage</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -501,7 +475,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Restoration</b>
-              <small>Bring back original charm</small>
+              <small>Brings back its original charm</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -520,7 +494,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Fringe Repair</b>
-              <small>Restore worn fringes</small>
+              <small>Restores worn fringe</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -539,7 +513,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Stain Removal</b>
-              <small>Remove tough stains</small>
+              <small>Lifts tough stains</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -559,7 +533,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Edge Binding</b>
-              <small>Strengthen the edges</small>
+              <small>Reinforces worn edges</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -578,7 +552,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Area Rug Cleaning</b>
-              <small>For all rug types</small>
+              <small>For every type of rug</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -600,7 +574,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Color Restoration</b>
-              <small>Bring life back to colors</small>
+              <small>Revives faded colors</small>
             </a>
             <a className="cgi" data-r="contact" tabIndex={0} role="link">
               <span className="cgp">
@@ -619,13 +593,13 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </i>
               </span>
               <b>Premium Care</b>
-              <small>For your valuable rugs</small>
+              <small>For your most valued rugs</small>
             </a>
           </div>
           <div className="cgb">
             <i />
             <button className="btn pri" data-r="contact">
-              {"Book a Service "}
+              {"Schedule Service "}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -642,11 +616,11 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
           </div>
           <div className="svt">
-            <b>{"Pick‑up & delivery"}</b>
-            <span>We collect your rug and bring it back when it’s ready.</span>
+            <b>{"Pick‑Up & Delivery"}</b>
+            <span>We’ll pick up your rug and deliver it back when it’s ready.</span>
           </div>
           <button className="btn pri" data-act="pickup">
-            {"Book a pick‑up "}
+            {"Schedule a Pick‑Up "}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
@@ -663,10 +637,10 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
             <span />
           </div>
-          <div className="wme">Kind words</div>
+          <div className="wme">What Our Customers Say</div>
           <h2>
-            {"From our "}
-            <em>customers.</em>
+            {"Customer "}
+            <em>Testimonials</em>
           </h2>
         </div>
         <div className="rvg">
@@ -688,7 +662,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
               </svg>
             </div>
-            <p>Your customer’s review will go here.</p>
+            <p>Your customer’s review will appear here.</p>
             <footer>
               <i aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -697,8 +671,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </svg>
               </i>
               <div>
-                <b>Customer name</b>
-                <span>Google review</span>
+                <b>Customer Name</b>
+                <span>Google Review</span>
               </div>
             </footer>
           </article>
@@ -720,7 +694,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
               </svg>
             </div>
-            <p>Your customer’s review will go here.</p>
+            <p>Your customer’s review will appear here.</p>
             <footer>
               <i aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -729,8 +703,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </svg>
               </i>
               <div>
-                <b>Customer name</b>
-                <span>Facebook review</span>
+                <b>Customer Name</b>
+                <span>Facebook Review</span>
               </div>
             </footer>
           </article>
@@ -752,7 +726,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
               </svg>
             </div>
-            <p>Your customer’s review will go here.</p>
+            <p>Your customer’s review will appear here.</p>
             <footer>
               <i aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -761,8 +735,8 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </svg>
               </i>
               <div>
-                <b>Customer name</b>
-                <span>Yelp review</span>
+                <b>Customer Name</b>
+                <span>Yelp Review</span>
               </div>
             </footer>
           </article>
@@ -784,7 +758,7 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
               </svg>
             </div>
-            <p>Your customer’s review will go here.</p>
+            <p>Your customer’s review will appear here.</p>
             <footer>
               <i aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -793,14 +767,14 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </svg>
               </i>
               <div>
-                <b>Customer name</b>
-                <span>Google review</span>
+                <b>Customer Name</b>
+                <span>Google Review</span>
               </div>
             </footer>
           </article>
         </div>
       </section>
-      <section className="vst" aria-label="Visit the gallery">
+      <section className="vst" aria-label="Visit our gallery">
         <div className="wkh rv">
           <div className="orn" aria-hidden="true">
             <span />
@@ -810,10 +784,10 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
             </svg>
             <span />
           </div>
-          <div className="wme">Visit the gallery</div>
+          <div className="wme">Visit Our Gallery</div>
           <h2>
-            {"Come and walk "}
-            <em>on them.</em>
+            {"Experience Our Rugs "}
+            <em>in Person</em>
           </h2>
         </div>
         <div className="vsw">
@@ -895,17 +869,17 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </li>
               </ul>
               <a className="btn pri" href={mapsUrl} target="_blank" rel="noopener">
-                {"Get directions "}
+                {"Get Directions "}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
               </a>
             </div>
             <div className="vsr2">
-              <div className="wme">Need a rug cleaned?</div>
+              <div className="wme">Need Your Rug Cleaned?</div>
               <h3>
-                {"We’ll come and "}
-                <em>collect it.</em>
+                {"Convenient "}
+                <em>{"Pick‑Up & Delivery"}</em>
               </h3>
               <ol>
                 <li>
@@ -918,11 +892,11 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
                 </li>
                 <li>
                   <b>3</b>
-                  <span>We bring it back when it’s ready</span>
+                  <span>We deliver it back when it’s ready</span>
                 </li>
               </ol>
               <button className="btn gld" data-act="pickup">
-                {"Book a pick‑up "}
+                {"Schedule a Pick‑Up "}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>

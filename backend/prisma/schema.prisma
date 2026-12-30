@@ -90,7 +90,7 @@ model SiteSettings {
   id           Int      @id
   addressLine1 String   @default("2214 Unit 1, 2 & 3 Electric Rd") @db.VarChar(160)
   addressLine2 String   @default("Roanoke, VA 24018") @db.VarChar(160)
-  streetShort  String   @default("Electric Rd") @db.VarChar(80)
+  streetShort  String   @default("Apperson Drive") @db.VarChar(80)
   city         String   @default("Roanoke") @db.VarChar(80)
   state        String   @default("Virginia") @db.VarChar(80)
   /// what the "Get directions" buttons search for in Google Maps

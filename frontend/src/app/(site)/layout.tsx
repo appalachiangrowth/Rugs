@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  description: "Hand-knotted rugs, a 3D showroom, and rug cleaning & repair in Roanoke, Virginia.",
+  description:
+    "Shop authentic handmade rugs in Roanoke, VA. Tour our 3D showroom, see any rug in your room, or schedule professional rug cleaning and repair.",
   icons: { icon: "/images/favicon.png" },
 };
 

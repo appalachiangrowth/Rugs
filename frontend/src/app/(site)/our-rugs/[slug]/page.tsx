@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return {};
   return {
     title: `${r.name} · Tribal Rugs Gallery`,
-    description: `${r.name}, ${rugSize(r)}, ${r.material}. Handmade in ${r.origin}. See it in your room or in our 3D showroom.`,
+    description: `${r.name}, ${rugSize(r)}, ${r.material}. Handmade in ${r.origin}. View it in your room or tour our 3D showroom.`,
   };
 }
 

@@ -14,13 +14,13 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
         <div className="wrap jwt">
           <div className="jwe">
             <i />
-            <span>Our jewelry collection</span>
+            <span>Our Jewelry Collection</span>
             <i />
           </div>
           <h1>Coming Soon</h1>
-          <p className="jws">Timeless Elegance. Handcrafted with Love.</p>
+          <p className="jws">Timeless elegance, handcrafted with care.</p>
           <p>
-            {"Our exclusive jewelry collection is on its way. "}
+            {"Our handmade jewelry collection is on its way. "}
             <br />
             Stay tuned for something truly special.
           </p>
@@ -40,7 +40,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
               Notify Me
             </button>
             <button className="jwg" data-act="jwsee">
-              See the pieces
+              See a Preview
             </button>
           </div>
         </div>
@@ -48,7 +48,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
       <div className="wrap jw1">
         <div className="jwe rv">
           <i />
-          <span>A glimpse of what’s coming</span>
+          <span>A Sneak Peek</span>
           <i />
         </div>
         <h2 className="hl">
@@ -56,9 +56,9 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
           <em>Designs</em>
         </h2>
         <p className="rv d1">
-          {"From traditional craftsmanship to modern elegance, "}
+          {"From traditional craftsmanship to modern style, "}
           <br />
-          our jewelry will add a touch of timeless beauty.
+          each piece adds a touch of timeless beauty.
         </p>
         <div className="jwc">
           <figure className="rv">
@@ -89,8 +89,8 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
               />
             </div>
             <figcaption>
-              <b>{"Necklaces & pendants"}</b>
-              <span>A centerpiece for any outfit</span>
+              <b>{"Necklaces & Pendants"}</b>
+              <span>The finishing touch for any outfit</span>
             </figcaption>
           </figure>
           <figure className="rv">
@@ -105,8 +105,8 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
               />
             </div>
             <figcaption>
-              <b>{"Bracelets & cuffs"}</b>
-              <span>Made to be noticed</span>
+              <b>{"Bracelets & Cuffs"}</b>
+              <span>Designed to stand out</span>
             </figcaption>
           </figure>
         </div>
@@ -115,14 +115,14 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
         <div className="wrap">
           <div className="jwe rv">
             <i />
-            <span>{"Handmade jewelry · unique designs & stones"}</span>
+            <span>{"Handmade Jewelry · Unique Designs & Stones"}</span>
             <i />
           </div>
           <h2 className="hl">
-            {"My "}
+            {"Jewelry "}
             <em>Gallery</em>
           </h2>
-          <p className="rv d1">Real photos from the cases in our Roanoke gallery. Tap any photo to see it larger.</p>
+          <p className="rv d1">Real photos of jewelry from our Roanoke gallery. Select any photo to enlarge it.</p>
           <div className="jgrid jwless" id="jgrid">
             <button data-jw="0" aria-label="Open photo 1">
               <img loading="lazy" alt="Jewelry photo 1" src="/images/jewelry-photo-1.jpg" />
@@ -216,7 +216,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
             </button>
           </div>
           <button className="jwg jwm" data-act="jwmore" aria-expanded="false" aria-controls="jgrid">
-            See all 30 photos
+            View All 30 Photos
           </button>
         </div>
       </div>
@@ -233,14 +233,14 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
           <div>
             <div className="jwe rv">
               <i />
-              <span>Be the first to know</span>
+              <span>Be the First to Know</span>
               <i />
             </div>
             <h2>
               {"Stay in the "}
               <em>Loop</em>
             </h2>
-            <p>Get notified when our jewelry collection launches.</p>
+            <p>Sign up and we’ll let you know as soon as our jewelry collection launches.</p>
             <form id="jwform" action="#">
               <label>
                 <svg
@@ -270,12 +270,12 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
         </div>
         <div className="jwv">
           <div>
-            <h3>Can’t wait? Come and see it in person.</h3>
+            <h3>Can’t wait? See it in person.</h3>
             <p>{`${settings.addressLine1}, ${settings.addressLine2}`}</p>
           </div>
           <a className="jwg" href={telUrl}>{`Call ${settings.phone}`}</a>
           <button className="jwp" data-r="contact">
-            {"Plan a visit "}
+            {"Plan Your Visit "}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -301,8 +301,8 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
               aria-hidden="true"
             >
               <path d="M7 4h10l4 5-9 11L3 9zM3 9h18M9 9l3 11 3-11M7 4l2 5 3-5 3 5 2-5" />
-            </svg>
-            Handmade jewelry
+            </svg>{" "}
+            Handmade Jewelry{" "}
           </li>
           <li>
             <svg
@@ -316,7 +316,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
             >
               <path d="M12 3l2.2 5.8L20 11l-5.800 2.200L12 19l-2.200-5.800L4 11l5.800-2.200zM19 3v4M17 5h4" />
             </svg>
-            {"Unique designs & stones"}
+            {"Unique Designs & Stones"}
           </li>
           <li>
             <svg
@@ -331,7 +331,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
               <path d="M12 21s7-6.300 7-11.500A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21z" />
               <circle cx="12" cy="9.500" r="2.500" />
             </svg>
-            See it in Roanoke
+            On Display in Roanoke
           </li>
           <li>
             <svg
@@ -345,7 +345,7 @@ export default function Jewelry({ settings, images, telUrl, page }: SiteProps) {
             >
               <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM19 19c0 2-3 2.500-5 2.500" />
             </svg>
-            Friendly help by phone
+            Friendly Phone Support
           </li>
         </ul>
         <div className="jwo" aria-hidden="true">

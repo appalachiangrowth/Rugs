@@ -26,7 +26,7 @@ export default function Showroom({ settings }: SiteProps) {
         <div id="prog">
           <i id="progi" />
         </div>
-        <div id="hint">Scroll or swipe to walk · drag to look around · tap a rug to open it</div>
+        <div id="hint">Scroll or swipe to move · Drag to look around · Tap a rug for details</div>
       </div>
       <aside id="srp" />
       <div id="srload">
@@ -39,7 +39,7 @@ export default function Showroom({ settings }: SiteProps) {
           <div className="slbar">
             <i id="slbi" />
           </div>
-          <span id="srlp">Opening the 3D showroom…</span>
+          <span id="srlp">Loading the 3D showroom…</span>
         </div>
       </div>
     </div>

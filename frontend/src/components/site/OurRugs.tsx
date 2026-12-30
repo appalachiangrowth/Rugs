@@ -7,9 +7,9 @@ export default function OurRugs({ images, rugs, maxLength, page }: SiteProps) {
       <div className="invb">
         <img src={images.rugsHero.url} width={images.rugsHero.width} height={images.rugsHero.height} alt="" decoding="async" />
         <div className="wrap invt">
-          <div className="eyebrow">Every rug in the gallery</div>
+          <div className="eyebrow">Handmade Rug Collection</div>
           <h1>Our Rugs</h1>
-          <p>Every rug is shown to scale, so bigger rugs look bigger. Tap any rug for its full details.</p>
+          <p>Every rug is shown to scale, so you can easily compare sizes. Select any rug to see the details.</p>
           <i />
         </div>
       </div>
@@ -23,10 +23,12 @@ export default function OurRugs({ images, rugs, maxLength, page }: SiteProps) {
               New Arrivals
             </button>
             <button className="chip" data-chip="Wool">
-              Wool
+              {" "}
+              Wool Rugs{" "}
             </button>
             <button className="chip" data-chip="Silk">
-              Silk
+              {" "}
+              Silk Rugs{" "}
             </button>
             <button className="chip" data-chip="Tribal">
               {"Tribal & Kazak"}
@@ -35,7 +37,7 @@ export default function OurRugs({ images, rugs, maxLength, page }: SiteProps) {
               Runners
             </button>
             <button className="chip" data-chip="Large">
-              Large (8×10+)
+              {"Large (8×10 & Up)"}
             </button>
             <button className="chip" data-chip="Small">
               Small

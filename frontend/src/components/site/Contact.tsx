@@ -18,7 +18,10 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
           </div>
           <h1>Contact Us</h1>
           <p className="cus">Have a question? We’d love to hear from you.</p>
-          <p>Whether you’re looking for a specific rug, need help with an order, or want to learn more, we’re here to help.</p>
+          <p>
+            Whether you’re shopping for the perfect rug, need yours cleaned or repaired, or just want to learn more, we’re here to
+            help.
+          </p>
         </div>
         <svg className="cuc" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 8C360 44 860 58 1100 54S1390 34 1440 22V61H0Z" fill="#FCF3EA" />
@@ -28,14 +31,14 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
         <div className="cuk rv">
           <div className="jwe">
             <i />
-            <span>Send us a message</span>
+            <span>Send Us a Message</span>
             <i />
           </div>
           <h2>
             {"Get in "}
             <em>Touch</em>
           </h2>
-          <p>Fill out the form below and we’ll get back to you shortly.</p>
+          <p>Fill out the form below, and we’ll get back to you shortly.</p>
           <form className="cform" id="cf">
             <div className="r">
               <div className="fld">
@@ -87,12 +90,12 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
             <div>
               <div className="jwe">
                 <i />
-                <span>Our details</span>
+                <span>Contact Info</span>
                 <i />
               </div>
               <h2>
-                {"Reach "}
-                <em>Us</em>
+                {"Visit or "}
+                <em>Call</em>
               </h2>
               <ul>
                 <li>
@@ -171,19 +174,22 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
             </a>
           </div>
           <div className="cuk cuf rv d2">
-            <h3>Quick answers</h3>
+            <h3>Frequently Asked Questions</h3>
             <div id="faq">
               <details>
-                <summary>Do you offer cleaning and repair?</summary>
-                <p>Yes. Our workshop cleans and repairs rugs, and we offer pick‑up and delivery.</p>
+                <summary>Do you offer rug cleaning and repair?</summary>
+                <p>Yes. We clean and repair rugs in our own workshop, and we offer pick‑up and delivery.</p>
               </details>
               <details>
-                <summary>Can I see a rug in my room first?</summary>
-                <p>Use “See it in your room” to preview any rug at your room’s size, and ask us about trying a rug at home.</p>
+                <summary>Can I see how a rug will look in my room?</summary>
+                <p>
+                  Yes. Our Room Visualizer shows any rug at its actual size in a room like yours. You can also ask us about trying
+                  a rug at home.
+                </p>
               </details>
               <details>
                 <summary>Do you ship outside Virginia?</summary>
-                <p>Shipping details are to be confirmed. Please call or send us a message.</p>
+                <p>Please call or message us, and we’ll go over shipping options for your location.</p>
               </details>
             </div>
           </div>
@@ -203,9 +209,9 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
             {"Visit Our "}
             <em>Showroom</em>
           </h2>
-          <p>Explore our beautiful collection in person.</p>
+          <p>Come see our collection in person.</p>
           <a className="jwg" href={mapsUrl} target="_blank" rel="noopener">
-            {"Find Us on Map "}
+            {"Get Directions "}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -264,7 +270,7 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
               <circle cx="6.500" cy="17.500" r="2" />
               <circle cx="17.500" cy="17.500" r="2" />
             </svg>
-            {"Pick‑up & Delivery"}
+            {"Pick‑Up & Delivery"}
           </li>
           <li>
             <svg
@@ -278,7 +284,7 @@ export default function Contact({ settings, images, mapsUrl, telUrl, page }: Sit
             >
               <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM19 19c0 2-3 2.500-5 2.500" />
             </svg>
-            Dedicated Support
+            Friendly, Personal Service
           </li>
         </ul>
       </div>

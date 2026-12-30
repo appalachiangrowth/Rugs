@@ -28,7 +28,7 @@ export const mapsUrl = (s: Settings) =>
   "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s.mapsQuery || `${s.addressLine1}, ${s.addressLine2}`);
 
 export const TITLES = {
-  home: "Tribal Rugs Gallery · Handmade rugs, Roanoke VA",
+  home: "Handmade Rugs in Roanoke, VA · Tribal Rugs Gallery",
   story: "Our Story · Tribal Rugs Gallery",
   rugs: "Our Rugs · Tribal Rugs Gallery",
   jewelry: "Jewelry · Tribal Rugs Gallery",

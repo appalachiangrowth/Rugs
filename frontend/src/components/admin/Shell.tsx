@@ -8,10 +8,10 @@ import type { Message } from "./types";
 
 const LINKS = [
   ["/admin/rugs", "Rugs"],
-  ["/admin/pictures", "Hero pictures"],
-  ["/admin/contact-details", "Contact details"],
+  ["/admin/pictures", "Hero Images"],
+  ["/admin/contact-details", "Contact Details"],
   ["/admin/messages", "Messages"],
-  ["/admin/account", "Email and password"],
+  ["/admin/account", "Email & Password"],
 ] as const;
 
 export default function Shell({ children }: { children: React.ReactNode }) {

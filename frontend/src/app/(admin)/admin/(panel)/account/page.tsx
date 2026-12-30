@@ -58,10 +58,10 @@ export default function Account() {
   return (
     <div className="narrow">
       <header className="top">
-        <h1>Email and password</h1>
+        <h1>Email &amp; Password</h1>
       </header>
       <form onSubmit={saveEmail} className="panel">
-        <h2>Change email</h2>
+        <h2>Change Email</h2>
         <p className="muted">
           You sign in with <b>{email || "…"}</b>
         </p>
@@ -75,10 +75,10 @@ export default function Account() {
           <input name="current" type="password" autoComplete="current-password" required />
           <small>To make sure it is you.</small>
         </label>
-        <button className="button main">Change email</button>
+        <button className="button main">Change Email</button>
       </form>
       <form onSubmit={savePassword} className="panel">
-        <h2>Change password</h2>
+        <h2>Change Password</h2>
         <Notice note={passwordNote} />
         <label className="field">
           Current password
@@ -93,7 +93,7 @@ export default function Account() {
           New password again
           <input name="again" type="password" autoComplete="new-password" minLength={10} required />
         </label>
-        <button className="button main">Change password</button>
+        <button className="button main">Change Password</button>
       </form>
     </div>
   );

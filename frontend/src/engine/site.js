@@ -657,11 +657,11 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
 
   const FT = 0.3048;
   const COLL = [
-    { k: "New Arrivals", t: "New Arrivals", sub: "Just in from the looms", line: "Fresh pieces, each the only one of its kind." },
-    { k: "Wool", t: "Wool Rugs", sub: "Hand‑spun · naturally dyed", line: "Hard‑wearing wool that softens and glows with age." },
-    { k: "Silk", t: "Silk Rugs", sub: "Fine knots · quiet sheen", line: "Finer knots and a light‑catching surface." },
-    { k: "Tribal", t: "Tribal & Kazak", sub: "Bold village geometry", line: "Woven from memory, motifs passed down by families." },
-    { k: "Runners", t: "Runners", sub: "For halls & stairs", line: "Long, narrow pieces made for passageways." },
+    { k: "New Arrivals", t: "New Arrivals", sub: "Just In", line: "New rugs, each one of a kind." },
+    { k: "Wool", t: "Wool Rugs", sub: "Hand‑Spun Wool", line: "Durable wool that gets softer with age." },
+    { k: "Silk", t: "Silk Rugs", sub: "Fine Knots, Subtle Sheen", line: "Finely knotted with a natural luster." },
+    { k: "Tribal", t: "Tribal & Kazak", sub: "Bold Geometric Designs", line: "Traditional motifs passed down through generations." },
+    { k: "Runners", t: "Runners", sub: "For Hallways & Stairs", line: "Long, narrow rugs for hallways and stairs." },
   ];
   /* the inventory, sent by the admin panel's database: each rug carries its real size and a flat picture
    cut to the rug's edges, which is all the 3D showroom and the room views need */
@@ -684,7 +684,7 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
     tiled: d.tiledPicture,
     photos: d.photos || [],
     kpsi:
-      d.knotDensity || (d.material.includes("Silk") ? "Approx. 250–400 knots/in² (to confirm)" : "Approx. 80–160 knots/in² (to confirm)"),
+      d.knotDensity || (d.material.includes("Silk") ? "Approx. 250–400 knots/sq. in. (call to confirm)" : "Approx. 80–160 knots/sq. in. (call to confirm)"),
   });
   const RUGS = data.rugs.map(toItem);
   const S = data.settings,
@@ -942,7 +942,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       if (!r.ok) throw new Error(String(r.status));
       done();
     } catch (e) {
-      toast("Sorry, that didn’t go through. Please try again or call " + S.phone + ".");
+      toast("Something went wrong. Please try again or call us at " + S.phone + ".");
     }
     delete form.dataset.busy;
   }
@@ -953,7 +953,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     route("contact");
     setTimeout(() => {
       const t = $("#f4");
-      t.value = "I would like to ask about “" + r.n + "” (" + szs(r) + ").\n";
+      t.value = "I’m interested in “" + r.n + "” (" + szs(r) + ").\n";
       $("#cf").scrollIntoView({ block: "center" });
       $("#f1").focus({ preventScroll: true });
     }, 700);
@@ -1247,15 +1247,15 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     (badge ? '<span class="badge">' + badge + "</span>" : "") +
     '<button class="eye" data-viz="' +
     r.i +
-    '" aria-label="See ' +
+    '" aria-label="View ' +
     r.n +
-    ' in your room" title="See it in your room">' +
+    ' in your room" title="View in your room">' +
     EYE +
     '</button><div class="acts"><button data-viz="' +
     r.i +
     '">' +
     EYE +
-    'In your room</button><button data-rp="' +
+    'In Your Room</button><button data-rp="' +
     r.i +
     '">Details →</button></div></div><h3>' +
     r.n +
@@ -1298,7 +1298,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     Large: (r) => r.w * r.l >= 70,
     Small: (r) => r.w * r.l <= 24,
   };
-  const FLN = { Tribal: "Tribal & Kazak", Large: "Large (8×10+)", Small: "Small" };
+  const FLN = { Wool: "Wool Rugs", Silk: "Silk Rugs", Tribal: "Tribal & Kazak", Large: "Large (8×10 & Up)", Small: "Small" };
   let QF = "All",
     QS = "";
   function renderGrid() {
@@ -1312,7 +1312,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
           'class="card"',
           'class="card" style="animation-delay:' + Math.min(i * 0.04, 0.6) + 's"',
         ),
-      ).join("") || "<p>No rugs match your search.</p>";
+      ).join("") || "<p>No rugs match your search. Try a different keyword or category.</p>";
   }
   $("#chips").onclick = (e) => {
     const b = e.target.closest("[data-chip]");
@@ -1330,7 +1330,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     const f = e.target;
     sendForm(f, "contact", { name: $("#f1").value, email: $("#f2").value, phone: $("#f3").value, message: $("#f4").value }, () => {
       f.reset();
-      toast("Thank you! Your message has been sent.");
+      toast("Thank you! Your message has been sent. We’ll be in touch soon.");
     });
   };
 
@@ -1340,11 +1340,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     cn(r.c) +
     "</dd><dt>Size</dt><dd>" +
     szs(r) +
-    " (" +
-    (r.w * FT).toFixed(2) +
-    " × " +
-    (r.l * FT).toFixed(2) +
-    " m)</dd><dt>Origin</dt><dd>" +
+    "</dd><dt>Origin</dt><dd>" +
     r.o +
     "</dd><dt>Material</dt><dd>" +
     r.m +
@@ -1374,12 +1370,12 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       i +
       '" style="justify-content:center">' +
       EYE +
-      ' See it in your room</button><button class="btn ghost" data-sr="' +
+      ' View in Your Room</button><button class="btn ghost" data-sr="' +
       i +
       '" style="justify-content:center">' +
       CUBE +
-      ' View it in the 3D showroom</button><button class="btn ghost" data-enq style="justify-content:center">Ask about this rug</button></div>' +
-      (r.real ? "" : '<p style="font-size:12px;color:var(--mute);margin-top:18px">Sample picture · real photograph to come.</p>') +
+      ' View in 3D Showroom</button><button class="btn ghost" data-enq style="justify-content:center">Ask About This Rug</button></div>' +
+      (r.real ? "" : '<p style="font-size:12px;color:var(--mute);margin-top:18px">Sample image. Actual photo coming soon.</p>') +
       (r.tiled ? '<p style="font-size:12px;color:var(--mute);margin-top:18px">' + TILED + "</p>" : "") +
       "</div></div>";
     document.body.appendChild(d);
@@ -1438,14 +1434,13 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
   }
   const ARR =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  const SHOTN = ["Whole rug", "Centre detail", "Corner & border", "Fringe & finish"];
-  const TILED =
-    "The full view is made from photos of this rug, straightened and put together at its real size. The other photos show the rug as it is.";
+  const SHOTN = ["Full Rug", "Center Detail", "Corner & Border", "Fringe & Finish"];
+  const TILED = "The full view was created from photos of this rug and scaled to its actual size. The other photos are unedited.";
   /* what the gallery on a rug's page shows: the full view first, then every photo that was uploaded. Without photos: details cut
      from the picture */
   function gallery(r) {
     if (!r.photos.length) return null;
-    const whole = { src: r.img, small: r.img, name: r.tiled ? "Full view" : "Whole rug" },
+    const whole = { src: r.img, small: r.img, name: r.tiled ? "Full View" : "Full Rug" },
       own = r.photos.map((p) => ({ src: p.url, small: p.thumbUrl, name: HTM(p.caption || TAGS[p.tag] || "Photo"), photo: 1 }));
     return [whole].concat(own);
   }
@@ -1458,13 +1453,13 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       more = RUGS.filter((x) => x.c === r.c && x.i !== i).slice(0, 4);
     const auto =
       (r.st === "kazak" || r.st === "runnerk"
-        ? "Bold village geometry with hooked medallions, woven from memory by"
+        ? "A bold geometric design with hooked medallions, handwoven by"
         : r.m.includes("Silk")
-          ? "A fine, light‑catching piece knotted by"
+          ? "A finely knotted rug with a natural luster, handmade by"
           : r.st === "kilim"
-            ? "A flatwoven piece with banded tribal motifs, made by"
+            ? "A flatwoven rug with bands of tribal motifs, handmade by"
             : r.st === "gabbeh"
-              ? "A soft, simple design with an open field, woven by"
+              ? "A simple, understated design with an open field, handwoven by"
               : "A classic design with a detailed field and border, hand‑knotted by") +
       " skilled artisans in " +
       r.o.replace(/ \(.*\)/, "") +
@@ -1478,7 +1473,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       "</a><span>/</span><b>" +
       r.n +
       '</b></nav><div class="rpg">' +
-      '<div class="rpgal"><div class="rpmain" id="rpmain"><div class="rptrack" id="rptrack" tabindex="0" role="group" aria-label="Pictures of ' +
+      '<div class="rpgal"><div class="rpmain" id="rpmain"><div class="rptrack" id="rptrack" tabindex="0" role="group" aria-label="Photos of ' +
       r.n +
       '">' +
       shots
@@ -1496,9 +1491,9 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
             "></div>",
         )
         .join("") +
-      '</div><button class="rparr prev" data-step="-1" aria-label="Previous picture">' +
+      '</div><button class="rparr prev" data-step="-1" aria-label="Previous photo">' +
       ARR +
-      '</button><button class="rparr next" data-step="1" aria-label="Next picture">' +
+      '</button><button class="rparr next" data-step="1" aria-label="Next photo">' +
       ARR +
       '</button><span class="rpcap" id="rpcap">' +
       names[0] +
@@ -1508,10 +1503,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       '<span class="rpzoom">Hover to zoom</span><div class="rpsize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5M21 16v5h-5M3 3l7 7M21 21l-7-7"/></svg><div><b>' +
       szs(r) +
       "</b><span>" +
-      (r.w * FT).toFixed(2) +
-      " × " +
-      (r.l * FT).toFixed(2) +
-      ' m</span></div></div></div><div class="rpthumbs' +
+      'Width × Length</span></div></div></div><div class="rpthumbs' +
       (own ? " own" : "") +
       '">' +
       shots
@@ -1543,14 +1535,14 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       r.note +
       '</span></div><p class="rpdesc">' +
       desc +
-      (r.desc ? "" : " One of a kind. No two are the same.") +
+      (r.desc ? "" : " It’s one of a kind, and no two are exactly alike.") +
       "</p>" +
-      '<div class="rpprice"><b>Price on request</b><span>Call or visit the gallery for pricing and to see it in person.</span></div>' +
+      '<div class="rpprice"><b>Call for Price</b><span>Call or visit our gallery for pricing and to see this rug in person.</span></div>' +
       '<div class="rpact"><button class="btn pri" data-viz="' +
       i +
       '">' +
       EYE +
-      ' See it in your room</button><div class="rp2"><a class="btn ghost" href="' +
+      ' View in Your Room</button><div class="rp2"><a class="btn ghost" href="' +
       TEL +
       '">' +
       CALL +
@@ -1560,14 +1552,10 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       MAPS +
       '" target="_blank" rel="noopener">' +
       PIN +
-      ' Get directions</a></div><button class="rplink" data-enq>Ask about this rug by message →</button></div>' +
+      ' Get Directions</a></div><button class="rplink" data-enq>Message Us About This Rug →</button></div>' +
       '<dl class="rpdl"><dt>Size</dt><dd>' +
       szs(r) +
-      " (" +
-      (r.w * FT).toFixed(2) +
-      " × " +
-      (r.l * FT).toFixed(2) +
-      " m)</dd><dt>Collection</dt><dd>" +
+      "</dd><dt>Collection</dt><dd>" +
       cn(r.c) +
       "</dd><dt>Origin</dt><dd>" +
       r.o +
@@ -1575,13 +1563,13 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       r.m +
       "</dd><dt>Technique</dt><dd>Hand‑knotted" +
       (r.st === "kilim" ? " / flatwoven" : "") +
-      "</dd><dt>Knot density</dt><dd>" +
+      "</dd><dt>Knot Density</dt><dd>" +
       r.kpsi +
       "</dd><dt>Availability</dt><dd>" +
       r.note +
       "</dd></dl>" +
-      '<div class="rpperks"><div><b>Pick‑up &amp; delivery</b><span>Across central Virginia</span></div><div><b>Try it at home</b><span>Ask about a home trial</span></div><div><b>Cleaning &amp; repair</b><span>Care for life in our workshop</span></div></div>' +
-      (r.real ? "" : '<p class="rpnote">Sample picture · real photograph to come.</p>') +
+      '<div class="rpperks"><div><b>Pick‑Up &amp; Delivery</b><span>Throughout central Virginia</span></div><div><b>Try It at Home</b><span>Ask us about a home trial</span></div><div><b>Cleaning &amp; Repair</b><span>Expert care in our own workshop</span></div></div>' +
+      (r.real ? "" : '<p class="rpnote">Sample image. Actual photo coming soon.</p>') +
       (r.tiled ? '<p class="rpnote">' + TILED + "</p>" : "") +
       "</div></div>";
     $("#rpmore").innerHTML = more.map((x) => cardH(x, "")).join("");
@@ -1823,7 +1811,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     return c.toDataURL("image/jpeg", 0.85);
   }
   const STMT = {
-    Entrance: ["Woven by hand.\nChosen by <em>family.</em>", "Tribal Rugs Gallery · " + HTM(S.city)],
+    Entrance: ["Handwoven Rugs,\nFamily‑<em>Selected</em>", "Tribal Rugs Gallery · " + HTM(S.city)],
     "New Arrivals": ["Just off\nthe <em>loom.</em>", "Each one the only one"],
     Wool: ["Spun by hand,\ndyed with <em>plants.</em>", "Wool that softens every year"],
     Silk: ["Light lives\nin <em>silk.</em>", "Finer knots · deeper sheen"],
@@ -1831,7 +1819,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     Runners: ["Made for the\nlong way <em>round.</em>", "Halls · stairs · kitchens"],
   };
   const STORY =
-    "<p>My name is Mohammad Hassanzada and I came to America with my family in 2014 to escape persecution in Afghanistan. We found our way to Roanoke and we absolutely love this area and the wonderful community. We started our store, Tribal Rugs Gallery, in October of 2017 and our goal is to provide beautiful, high‑quality rugs and jewelry to the people of central Virginia.</p><p>Our rug gallery features handcrafted rugs of many styles, colors, and sizes. We have a rug to meet any of your needs. We also offer handmade jewelry with unique designs and stones.</p><p>In addition to our handcrafted oriental rugs, we provide rug repair and rug cleaning. We can handle most rug repairs and our rug cleaning is second to none. We will breathe life into your rug and make it look as new as possible once again. We offer pickup and delivery services for our rug sales, rug repair, and rug cleaning.</p>";
+    "<p>My name is Mohammad Hassanzada, and I came to America with my family in 2014 to escape persecution in Afghanistan. We found our way to Roanoke, and we absolutely love this area and its wonderful community. We opened our store, Tribal Rugs Gallery, in October 2017 with one goal: to bring beautiful, high‑quality rugs and jewelry to the people of central Virginia.</p><p>Our gallery features handcrafted rugs in a wide range of styles, colors, and sizes, so you can find the right one for your home. We also offer handmade jewelry with unique designs and stones.</p><p>In addition to selling handcrafted Oriental rugs, we offer professional rug cleaning and repair. We can handle most repairs, and our cleaning is second to none. We’ll breathe new life into your rug and get it looking as close to new as possible. We also offer pick‑up and delivery for rug sales, cleaning, and repairs.</p>";
   const srTall = () => innerWidth < 900 && innerHeight > innerWidth;
   function lcdStory() {
     if (SR.tall)
@@ -1840,7 +1828,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
         (IMG.founders || "") +
         '"></div><h4>How It All Started</h4>' +
         STORY.split("</p>")[0] +
-        '</p><div class="more">Tap to read our full story</div></div>'
+        '</p><div class="more">Tap to Read Our Full Story</div></div>'
       );
     return (
       '<div class="scr story"><div class="top"><span>Tribal Rugs Gallery</span><span>Roanoke, VA · Since 2017</span></div><div class="sgrid"><div class="sph"><img alt="Mohammad Hassanzada with a hand-knotted rug in the gallery" src="' +
@@ -1856,8 +1844,8 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       c = COLL.find((x) => x.k === sec.k),
       n = SR.rugs.filter((r) => r.c === sec.k).length;
     const tk = isE
-      ? ["Scroll to walk", "Drag to look around", "Tap any rug for its story", "See any rug in your room"]
-      : [c.line, "Tap a rug to see it in your room", "Hand‑knotted · one of a kind", "Ask about trying a rug at home"];
+      ? ["Scroll to move", "Drag to look around", "Tap any rug for details", "View any rug in your room"]
+      : [c.line, "Tap a rug to view it in your room", "Hand‑knotted · one of a kind", "Ask about trying a rug at home"];
     const t =
       "<div>" +
       tk
@@ -1963,7 +1951,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       "pl endw",
       '<div class="emural ecl"><img alt="Rugs being hand-washed in the workshop" src="' +
         IMG.clean +
-        '"></div><div class="eyebrow">At the end of the gallery</div><h4>Restoration Studio</h4><p>Rug cleaning and expert repair, with pick‑up and delivery.</p><button data-r="cleaning" data-act="srclose">Visit Cleaning &amp; Repair</button>',
+        '"></div><div class="eyebrow">Cleaning &amp; Repair</div><h4>Rug Care Studio</h4><p>Professional rug cleaning and expert repair, with pick‑up and delivery.</p><button data-r="cleaning" data-act="srclose">Visit Cleaning &amp; Repair</button>',
     );
     srObj(ew, 0, -HH / 2, SR.zEnd, 0, 0, HW * 2 * 4, HH * 4, 0.25);
     {
@@ -1973,10 +1961,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       srObj(div("pl pool"), -(HW - 0.6), -HH / 2, zc, 90, 0, w * 1.6, HH);
       const gm = div("pl smural", '<img alt="Inside Tribal Rugs Gallery, Roanoke" src="' + IMG.gallery + '">');
       srObj(gm, -(HW - 3), -235, zc, 90, 0, w * 4, h * 4, 0.25);
-      const gp = div(
-        "pl plac",
-        "<b>Our gallery</b>" + HTM(S.streetShort + ", " + S.city + ", " + S.state) + "<br><span>Visit us in person</span>",
-      );
+      const gp = div("pl plac", "<b>Our Gallery</b>" + HTM(S.streetShort) + "<br><span>Visit us in person</span>");
       srObj(gp, -(HW - 1.5), -120, zc - w / 2 - 60, 90, 0, 480, 300, 0.11);
       srObj(div("pl spot"), -(HW - 110), -HH + 1, zc, 0, -90, 16, 16);
     }
@@ -2030,7 +2015,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       await tick();
       $("#slbi").style.width = Math.round((i / secs.length) * 40) + "%";
     }
-    /* "Why Tribal Rugs?" feature rug on the left wall, right after the entrance screen */
+    /* "Why Tribal Rugs Gallery?" feature rug on the left wall, right after the entrance screen */
     {
       const zr = -860,
         w = 230,
@@ -2047,7 +2032,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       srObj(div("pl spot"), -(HW - 110), -HH + 1, zr, 0, -90, 16, 16);
       const wt = div(
         "pl whyt",
-        "<h4>Why Tribal Rugs?</h4><p>We offer the highest quality handmade rugs in central Virginia. We only sell handcrafted rugs from trained artisans that have been weaving rugs for centuries. We offer quality rugs in a variety of sizes, designs, and colors. We have one of the largest collections of handcrafted and oriental rugs in the state of Virginia.</p>",
+        "<h4>Why Tribal Rugs Gallery?</h4><p>We offer high‑quality handmade rugs, all handcrafted by skilled artisans who carry on centuries‑old weaving traditions. With a wide range of sizes, designs, and colors, we have one of the largest collections of handcrafted and Oriental rugs in Virginia.</p>",
       );
       wt.dataset.featz = zr;
       wt.dataset.ownz = zt;
@@ -2069,7 +2054,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
         e.dataset.rug = k;
         p.el = e;
         srObj(e, x, cy, p.z, ry, 0, p.wpx * 4, p.wpx * 4 * hk, 0.25);
-        const pl = div("pl plac", "<b>" + r.n + "</b>" + szs(r) + " · " + r.m + "<br><span>Tap the rug for details</span>");
+        const pl = div("pl plac", "<b>" + r.n + "</b>" + szs(r) + " · " + r.m + "<br><span>Tap for details</span>");
         pl.dataset.rug = k;
         srObj(pl, p.sd * (HW - 1.5), -140, p.z + p.wpx / 2 + 60, ry, 0, 480, 300, 0.11);
         srObj(div("pl spot"), p.sd * (HW - 110), -HH + 1, p.z, 0, -90, 16, 16);
@@ -2079,7 +2064,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
         p.y = -1;
         p.el = e;
         srObj(e, 0, -1.2, p.z, 0, 90, p.wpx * 4, p.wpx * 4 * hk, 0.25);
-        const pl = div("pl plac", "<b>" + r.n + "</b>" + szs(r) + " · " + r.m + "<br><span>Tap the rug for details</span>");
+        const pl = div("pl plac", "<b>" + r.n + "</b>" + szs(r) + " · " + r.m + "<br><span>Tap for details</span>");
         pl.dataset.rug = k;
         srObj(pl, p.wpx / 2 + 50, -1.5, p.z + p.lpx / 2 - 30, 0, 90, 480, 300, 0.14);
       }
@@ -2274,14 +2259,14 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       i +
       '" style="justify-content:center">' +
       EYE +
-      ' See it in your room</button><button class="btn ghost" data-rp="' +
+      ' View in Your Room</button><button class="btn ghost" data-rp="' +
       i +
-      '" style="justify-content:center">Photos &amp; details</button><button class="btn ghost" data-act="srask" style="justify-content:center">Ask about this rug</button></div>' +
+      '" style="justify-content:center">Photos &amp; Details</button><button class="btn ghost" data-act="srask" style="justify-content:center">Ask About This Rug</button></div>' +
       '<div class="nav2"><button data-act="srgo" data-k="' +
       ((k - 1 + SR.placed.length) % SR.placed.length) +
-      '">← Previous rug</button><button data-act="srgo" data-k="' +
+      '">← Previous Rug</button><button data-act="srgo" data-k="' +
       ((k + 1) % SR.placed.length) +
-      '">Next rug →</button></div>';
+      '">Next Rug →</button></div>';
     $("#srp").classList.add("on");
     $("#sr").classList.add("foc");
     $("#hint").style.opacity = 0;
@@ -2299,7 +2284,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     SR.foc = { x: 0, y: srY0(), z: srStart(), yaw: 0, pitch: 0 };
     SR.czT = SR.cz = srStart();
     $("#srp").innerHTML =
-      '<button class="x" data-act="srback" aria-label="Close">✕</button><div class="eyebrow">Our story</div><h2 style="padding-right:30px">How It All Started</h2><div class="stfull">' +
+      '<button class="x" data-act="srback" aria-label="Close">✕</button><div class="eyebrow">Our Story</div><h2 style="padding-right:30px">How It All Started</h2><div class="stfull">' +
       STORY +
       "</div>";
     $("#srp").scrollTop = 0;
@@ -2327,7 +2312,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
       } catch (e) {
         closeShowroom();
         const m = $("#toast");
-        toast("Showroom error: " + ((e && e.message) || e));
+        toast("The showroom couldn’t load: " + ((e && e.message) || e));
         clearTimeout(toast.h);
         toast.h = setTimeout(() => m.classList.remove("on"), 15000);
         return;
@@ -2453,7 +2438,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
 
   ROOMIMG.living.b = ($(".rbposter") ? $(".rbposter").getAttribute("src") : "") || ROOMIMG.living.b;
   /* ================= See it in your room ================= */
-  const ROOMDEF = { living: { n: "Living room" }, bedroom: { n: "Bedroom" }, dining: { n: "Dining room" }, hallway: { n: "Hallway" } };
+  const ROOMDEF = { living: { n: "Living Room" }, bedroom: { n: "Bedroom" }, dining: { n: "Dining Room" }, hallway: { n: "Hallway" } };
   const roomFt = (k) => {
     const f = ROOMIMG[k].meta.ft;
     return f[0] + " × " + f[1] + " ft";
@@ -2669,9 +2654,9 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   /* ================= Custom room: the four designs rebuilt to the customer's own length and width =================
    Everything is worked out in "eye heights": the camera sits at 0,0,0 and the floor is at -1. */
   const CUS = {
-    living: { d: "lounge", n: "Living room", L: 15, W: 13, lim: [8, 40, 8, 40] },
+    living: { d: "lounge", n: "Living Room", L: 15, W: 13, lim: [8, 40, 8, 40] },
     bedroom: { d: "bedroom", n: "Bedroom", L: 14, W: 16, lim: [8, 30, 8, 36] },
-    dining: { d: "dining", n: "Dining room", L: 18, W: 16, lim: [8, 40, 8, 36] },
+    dining: { d: "dining", n: "Dining Room", L: 18, W: 16, lim: [8, 40, 8, 36] },
     hallway: { d: "hallway", n: "Hallway", L: 14, W: 3.5, lim: [6, 40, 2.5, 10] },
   };
   const cusPix = {};
@@ -3104,8 +3089,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   const VW = { i: -1, group: "cover", n: 0, fit: "auto" };
   const BROKEN = new Set();
   const GROUPS = [
-    ["cover", "Cover", (p) => p.isCover],
-    ["patch", "Patch / Weave", (p) => isPatch(p.tag)],
+    ["cover", "Main", (p) => p.isCover],
+    ["patch", "Close‑Up", (p) => isPatch(p.tag)],
     ["angle", "Angles", (p) => !p.isCover && (p.tag === "angle" || p.tag === "room")],
   ];
   const groupOf = (r, k) => r.photos.filter((p) => !BROKEN.has(p.url) && GROUPS.find((g) => g[0] === k)[2](p));
@@ -3148,7 +3133,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       } catch (e) {
         PICS.delete(p.url);
         BROKEN.add(p.url);
-        toast("That photo can’t be shown right now, so here is the main picture.");
+        toast("That photo isn’t available right now, so we’re showing the main photo.");
       }
     Object.assign(VW, { group: "cover", n: 0, fit: "auto" });
     drawViews();
@@ -3179,9 +3164,9 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
         (VW.group === "cover" && r.tiled ? "</div><div hidden>" : "</div><div>") +
         '<button data-vf="auto" aria-pressed="' +
         (VW.fit === "auto") +
-        '">Auto‑Fit Dimensions</button><button data-vf="full" aria-pressed="' +
+        '">Fit to Size</button><button data-vf="full" aria-pressed="' +
         (VW.fit === "full") +
-        '">Full Frame</button></div>';
+        '">Full Photo</button></div>';
     });
   }
   /* puts the chosen photo on the rug, wherever it is being looked at */
@@ -3249,7 +3234,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
             "</small></span></button>",
         )
         .join("") +
-      '<button data-room="custom"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V8l9-5 9 5v13"/><path d="M8 21v-6h8v6M3 13h18"/></svg></i>Custom room</button><button data-room="photo"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg></i>Your photo</button>';
+      '<button data-room="custom"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V8l9-5 9 5v13"/><path d="M8 21v-6h8v6M3 13h18"/></svg></i>Custom Room</button><button data-room="photo"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg></i>Your Photo</button>';
   }
   function vList() {
     const q = ($("#vq").value || "").toLowerCase();
@@ -3273,7 +3258,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       .join("");
   }
   async function openViz(i, room) {
-    if (!RUGS.length) return toast("Our rugs are being updated. Please check back soon.");
+    if (!RUGS.length) return toast("We’re updating our collection. Please check back soon.");
     if (i >= 0) V.i = i;
     const r = RUGS[V.i];
     if (!room)
@@ -3289,7 +3274,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
         V.comp = new Comp($("#vc"));
         V.comp.size = RZ;
       } catch (e) {
-        toast("Your browser can’t show the 3D room (WebGL2 is off).");
+        toast("Your browser doesn’t support the 3D room view. Please try the latest version of Chrome, Edge, or Safari.");
       }
     }
     await vRoom(room);
@@ -3352,7 +3337,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
         vInfo();
         vList();
         if (V.comp) V.comp.rug(V.i);
-        setTimeout(() => toast("Showing " + RUGS[V.i].n + ", " + szs(RUGS[V.i]) + ": wider rugs don’t fit a 3.5 ft hallway."), 60);
+        setTimeout(() => toast("Showing " + RUGS[V.i].n + ", " + szs(RUGS[V.i]) + ". Wider rugs won’t fit in a 3.5 ft hallway."), 60);
       }
       $("#vc").hidden = false;
       if (V.comp) {
@@ -3391,7 +3376,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     vList();
     const r = RUGS[i];
     if (V.mode === "demo" && V.room === "hallway" && !hallFits(RZ(r))) {
-      toast(szs(r) + " is too wide for the 3.5 ft hallway, so here it is in the living room.");
+      toast(szs(r) + " is too wide for the 3.5 ft hallway, so we’re showing it in the living room.");
       vRoom("living").then(() => vRug(i, true));
       return;
     }
@@ -3544,7 +3529,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
   $("#tsnap").onclick = () => {
     const c = V.mode === "photo" ? null : $("#vc");
     if (!c) {
-      toast("Take a screenshot to save your photo preview.");
+      toast("To save your preview, take a screenshot.");
       return;
     }
     const a = document.createElement("a");
@@ -3564,7 +3549,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     $("#vfit").hidden = true;
     if (n === 1) {
       c.innerHTML =
-        '<div class="vcard2 cpick"><div class="eyebrow">Step 1 of 2</div><h3>Which room is it for?</h3><div class="cgrid">' +
+        '<div class="vcard2 cpick"><div class="eyebrow">Step 1 of 2</div><h3>Choose Your Room Type</h3><div class="cgrid">' +
         Object.keys(CUS)
           .map((k) => '<button data-ct="' + k + '"><img alt="" src="' + CTHUMB[k] + '"><span>' + CUS[k].n + "</span></button>")
           .join("") +
@@ -3578,8 +3563,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       '<div class="vcard2 csize"><img class="chead" alt="" src="' +
       CTHUMB[t] +
       '"><div class="eyebrow">Step 2 of 2</div><h3>Your ' +
-      C.n.toLowerCase() +
-      '</h3><p>Type its size in feet. We’ll build it to those measurements, with furniture at real size.</p><div class="vdim"><label>Length (ft)<input id="cl" type="number" inputmode="decimal" step="0.5" min="' +
+      C.n +
+      '</h3><p>Enter the dimensions in feet, and we’ll create your room to scale with life‑size furniture.</p><div class="vdim"><label>Length (ft)<input id="cl" type="number" inputmode="decimal" step="0.5" min="' +
       C.lim[0] +
       '" max="' +
       C.lim[1] +
@@ -3591,7 +3576,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       C.lim[3] +
       '" value="' +
       o.W +
-      '"></label></div><div class="cerr" id="cerr"></div><button class="btn pri" id="cgo" style="width:100%;justify-content:center">Create my room</button><button class="cback" id="cback">← Choose a different room</button></div>';
+      '"></label></div><div class="cerr" id="cerr"></div><button class="btn pri" id="cgo" style="width:100%;justify-content:center">Create My Room</button><button class="cback" id="cback">← Choose a Different Room</button></div>';
   }
   $("#vcustom").onclick = (e) => {
     const b = e.target.closest("[data-ct]");
@@ -3617,20 +3602,20 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
       m = C.lim,
       er = $("#cerr");
     if (!(L >= m[0] && L <= m[1])) {
-      er.textContent = "Length can be " + m[0] + " to " + m[1] + " ft.";
+      er.textContent = "Please enter a length from " + m[0] + " to " + m[1] + " ft.";
       return;
     }
     if (!(W >= m[2] && W <= m[3])) {
-      er.textContent = "Width can be " + m[2] + " to " + m[3] + " ft.";
+      er.textContent = "Please enter a width from " + m[2] + " to " + m[3] + " ft.";
       return;
     }
     if (!V.comp) {
-      toast("Your browser can’t show the room (WebGL2 is off).");
+      toast("Your browser doesn’t support the 3D room view. Please try the latest version of Chrome, Edge, or Safari.");
       return;
     }
     const b = $("#cgo");
     b.disabled = true;
-    b.textContent = "Building your room…";
+    b.textContent = "Creating your room…";
     await new Promise((r) => setTimeout(r, 40));
     try {
       const o = await cusBuild(V.ctype, W, L);
@@ -3643,7 +3628,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
           V.i = pick.i;
           vInfo();
           vList();
-          toast("Showing a " + szs(pick) + " rug, which fits a " + W + " ft wide hallway.");
+          toast("Showing a " + szs(pick) + " rug, which fits your " + W + " ft wide hallway.");
         }
       }
       await vRoom("custom");
@@ -3653,8 +3638,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     } catch (x) {
       console.error(x);
       b.disabled = false;
-      b.textContent = "Create my room";
-      er.textContent = "Sorry, the room could not be built. Please try again.";
+      b.textContent = "Create My Room";
+      er.textContent = "We couldn’t create your room. Please try again.";
     }
   }
   /* any rug at any length and width */
@@ -3682,7 +3667,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     }
     if (V.mode === "demo" && V.room === "hallway" && w > HALLW) {
       V.rz = null;
-      toast("The hallway is 3.5 ft wide, so rugs up to " + HALLW + " ft wide fit there.");
+      toast("This hallway is 3.5 ft wide, so it fits rugs up to " + HALLW + " ft wide.");
       sizeUI();
       return;
     }
@@ -3782,7 +3767,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     g.setLineDash([]);
     g.textAlign = "left";
     g.fillStyle = "#7D6657";
-    g.fillText("Plan view from above", 18, 28);
+    g.fillText("Top view", 18, 28);
   }
 
   /* ---------- your photo ---------- */
@@ -3934,7 +3919,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     } else if (a === "jwsee") $("#jwgal").scrollIntoView({ behavior: "smooth" });
     else if (a === "jwmore") {
       const less = G.classList.toggle("jwless");
-      b.textContent = less ? "See all " + G.children.length + " photos" : "Show fewer";
+      b.textContent = less ? "View All " + G.children.length + " Photos" : "Show Fewer";
       b.setAttribute("aria-expanded", String(!less));
       if (less) $("#jwgal").scrollIntoView();
     } else if (a === "srclose") closeShowroom();
@@ -3946,7 +3931,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     e.preventDefault();
     sendForm(e.target, "jewelry", { email: $("#jwmail").value }, () => {
       $("#jwmail").value = "";
-      toast("Thank you! We’ll email you when the jewelry collection launches.");
+      toast("You’re on the list! We’ll email you when our jewelry collection launches.");
     });
   };
 
@@ -3968,7 +3953,7 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     pkI = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"),
     pkChk = () => {
       const d = pkD.value ? new Date(pkD.value + "T12:00") : null;
-      pkD.setCustomValidity(d && d.getDay() === 0 ? "We are closed on Sundays. Please choose another day." : "");
+      pkD.setCustomValidity(d && d.getDay() === 0 ? "We’re closed on Sundays. Please choose another day." : "");
     };
   {
     const d = new Date();
@@ -3994,7 +3979,8 @@ void main(){vec3 base=texture(B,v).rgb;float m=texture(M,v).r;
     };
     sendForm(e.target, "pickup", body, () => {
       b.querySelector("h3").textContent = "Thank you, " + body.name.split(/\s+/)[0] + "!";
-      b.querySelector("p").textContent = "You asked for a pick-up on " + d + ", in the " + w + ". We’ll call you to confirm.";
+      b.querySelector("p").textContent =
+        "We received your pick‑up request for " + d + ", in the " + w + ". We’ll call you shortly to confirm.";
       $("#pkf").hidden = true;
       b.hidden = false;
       b.focus({ preventScroll: true });

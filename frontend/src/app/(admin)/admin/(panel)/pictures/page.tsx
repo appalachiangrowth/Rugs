@@ -91,8 +91,8 @@ export default function Pictures() {
     <>
       <header className="top">
         <div>
-          <h1>Hero pictures</h1>
-          <p className="muted">The large pictures at the top of each page.</p>
+          <h1>Hero Images</h1>
+          <p className="muted">The large images at the top of each page.</p>
         </div>
       </header>
       {!own && !note && <p className="loading">Loading…</p>}
@@ -109,7 +109,7 @@ export default function Pictures() {
                 <p className="muted">{tip}</p>
                 <div className="row">
                   <label className={"button main" + (busy ? " wait" : "")}>
-                    {busy === slot ? "Saving…" : "Change picture"}
+                    {busy === slot ? "Saving…" : "Change Image"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/avif"
@@ -122,7 +122,7 @@ export default function Pictures() {
                   </label>
                   {own[slot] && (
                     <button className="plain" disabled={!!busy} onClick={() => reset(slot)}>
-                      Use the original
+                      Restore Original
                     </button>
                   )}
                 </div>

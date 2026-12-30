@@ -16,7 +16,7 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
           </a>
           <p>
             {"Handmade rugs, "}
-            <em>chosen by our family.</em>
+            <em>hand‑selected by our family.</em>
           </p>
           <div className="fxs">
             <a
@@ -107,21 +107,21 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
           <div>
             <h4>Collections</h4>
             <a data-f="New Arrivals">New Arrivals</a>
-            <a data-f="Wool">Wool</a>
-            <a data-f="Silk">Silk</a>
+            <a data-f="Wool">Wool Rugs</a>
+            <a data-f="Silk">Silk Rugs</a>
             <a data-f="Tribal">{"Tribal & Kazak"}</a>
             <a data-f="Runners">Runners</a>
           </div>
           <div>
             <h4>Experience</h4>
             <a data-go3d="">3D Showroom</a>
-            <a data-viz="-1">See it in your room</a>
+            <a data-viz="-1">Room Visualizer</a>
             <a href="/rug-cleaning-repair" data-act="pickup">
-              Book a pick‑up
+              Schedule a Pick‑Up
             </a>
           </div>
           <div className="fxv">
-            <h4>Visit us</h4>
+            <h4>Visit Us</h4>
             <a href={mapsUrl} target="_blank" rel="noopener">
               <svg
                 viewBox="0 0 24 24"
@@ -161,7 +161,7 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
           <span>{`© Tribal Rugs Gallery · ${settings.city}, ${settings.state}`}</span>
           <span>Appalachian Growth Solutions</span>
           <button type="button" id="fxup">
-            {"Back to top "}
+            {"Back to Top "}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 19V5M6 11l6-6 6 6" />
             </svg>

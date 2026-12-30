@@ -47,7 +47,7 @@ export default function Rugs() {
   }
 
   function remove(r: AdminRug) {
-    if (!confirm(`Delete “${r.name}” and its photo? This can’t be undone. To only hide it, untick “On website”.`)) return;
+    if (!confirm(`Delete “${r.name}” and its photo? This can’t be undone. To hide it instead, uncheck “On website”.`)) return;
     change(
       rugs!.filter((x) => x.id !== r.id),
       api(`/admin/rugs/${r.id}`, { method: "DELETE" }),

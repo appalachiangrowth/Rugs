@@ -7,21 +7,21 @@ import type { Settings } from "@/lib/types";
 type Field = [keyof Settings, string, string, boolean?];
 const GROUPS: [string, Field[]][] = [
   [
-    "Phone and hours",
+    "Phone and Hours",
     [
       ["phone", "Phone number", "Every phone link and “Call” button on the website uses it."],
-      ["hours", "Opening hours", "Shown on the home, contact and cleaning pages."],
+      ["hours", "Business hours", "Shown on the home, contact and cleaning pages."],
     ],
   ],
   [
     "Address",
     [
-      ["addressLine1", "Street address", "First line, for example 2214 Unit 1, 2 & 3 Electric Rd"],
+      ["addressLine1", "Street address", "First line, for example 123 Main St, Suite 4"],
       ["addressLine2", "City, state and ZIP", "Second line, for example Roanoke, VA 24018"],
-      ["streetShort", "Short street name", "Used in small spaces, for example Electric Rd"],
+      ["streetShort", "Short street name", "Used in small spaces, for example Apperson Drive"],
       ["city", "City", ""],
       ["state", "State", "Written out, for example Virginia"],
-      ["mapsQuery", "Address for Google Maps", "What the “Get directions” buttons search for. Leave the unit numbers out."],
+      ["mapsQuery", "Address for Google Maps", "What the “Get Directions” buttons search for. Leave out unit numbers."],
     ],
   ],
   [
@@ -59,8 +59,8 @@ export default function ContactDetails() {
     <form onSubmit={save}>
       <header className="top">
         <div>
-          <h1>Contact details</h1>
-          <p className="muted">Change them here once and they change everywhere on the website.</p>
+          <h1>Contact Details</h1>
+          <p className="muted">Update them here, and they’ll update everywhere on your website.</p>
         </div>
         <button className="button main" disabled={busy || !s}>
           {busy ? "Saving…" : "Save"}

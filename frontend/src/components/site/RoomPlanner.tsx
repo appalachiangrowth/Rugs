@@ -4,7 +4,7 @@ export default function RoomPlanner() {
       <aside className="vside">
         <div className="vhd">
           <div>
-            <div className="eyebrow">See it in your room</div>
+            <div className="eyebrow">Room Visualizer</div>
             <h3 id="vrn">—</h3>
             <p id="vrs">—</p>
           </div>
@@ -23,11 +23,11 @@ export default function RoomPlanner() {
       </aside>
       <main className="vmain">
         <div className="vtop">
-          <button className="vhome" id="vhome" aria-label="Back to the home page">
+          <button className="vhome" id="vhome" aria-label="Back to home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
-            <span>Back to home</span>
+            <span>Back to Home</span>
           </button>
           <div className="vtabs" id="vtabs" />
         </div>
@@ -57,51 +57,51 @@ export default function RoomPlanner() {
                 <circle cx="9" cy="10" r="2" />
                 <path d="m21 16-5-5-8 8" />
               </svg>
-              <h3>Upload a photo of your room</h3>
-              <p>Take it standing up, showing the floor. It stays on your device.</p>
+              <h3>Upload a Photo of Your Room</h3>
+              <p>For best results, stand back and include plenty of floor. Your photo stays on your device.</p>
               <span className="btn pri" style={{ justifyContent: "center" }}>
-                Choose a photo
+                Choose Photo
               </span>
               <input id="vfile" type="file" accept="image/*" hidden />
             </label>
           </div>
           <div className="vbadge" id="vbadge" hidden>
             <i />
-            <span id="vbt">Lighting your room…</span>
+            <span id="vbt">Setting up your room…</span>
           </div>
           <div className="vtools" id="vtools">
-            <button id="trot" title="Turn 90°">
+            <button id="trot" title="Rotate 90°">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M20 11a8 8 0 1 0-2.3 5.7" />
                 <path d="M20 4v7h-7" />
-              </svg>
-              Turn
+              </svg>{" "}
+              Rotate{" "}
             </button>
-            <button id="tcen" title="Centre">
+            <button id="tcen" title="Center">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-              </svg>
-              Centre
+              </svg>{" "}
+              Center{" "}
             </button>
-            <button id="tplan" title="Plan view" hidden>
+            <button id="tplan" title="Top view" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <rect x="3" y="3" width="18" height="18" />
                 <rect x="7" y="8" width="10" height="8" />
-              </svg>
-              Plan
+              </svg>{" "}
+              Top View{" "}
             </button>
             <button id="tedit" title="Edit room" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M4 20h4L19 9l-4-4L4 16z" />
-              </svg>
-              Room size
+              </svg>{" "}
+              Room Size{" "}
             </button>
             <button id="tsize" title="Rug size">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M4 20V4M4 20h16M4 4l3 3M4 4 1 7M20 20l-3-3M20 20l-3 3" />
-              </svg>
-              Rug size
+              </svg>{" "}
+              Rug Size{" "}
             </button>
             <button id="tsnap" title="Save image">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -112,7 +112,8 @@ export default function RoomPlanner() {
           </div>
           <div className="vsl" id="vsl" hidden>
             <label>
-              Floor tilt
+              {" "}
+              Floor Angle
               <input type="range" id="ptilt" min="40" max="82" defaultValue="64" />
             </label>
             <label>
@@ -120,13 +121,14 @@ export default function RoomPlanner() {
               <input type="range" id="psize" min="20" max="160" defaultValue="70" />
             </label>
             <label>
-              Turn
+              {" "}
+              Rotate
               <input type="range" id="prot" min="-90" max="90" defaultValue="0" />
             </label>
           </div>
           <div className="vsize" id="vsize" hidden>
             <div className="vsr">
-              <b>Rug size</b>
+              <b>Rug Size</b>
               <label>
                 Width
                 <input id="rw" type="number" inputMode="decimal" step="0.5" min="1.5" max="30" />
@@ -148,7 +150,7 @@ export default function RoomPlanner() {
               <button data-q="2.5x8">2.5 × 8</button>
               <button data-q="3x10">3 × 10</button>
               <button data-q="3x12">3 × 12</button>
-              <button data-q="own">Its own size</button>
+              <button data-q="own">Actual Size</button>
             </div>
           </div>
           <div className="vview" data-views="" hidden />

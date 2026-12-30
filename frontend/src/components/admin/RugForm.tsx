@@ -684,7 +684,7 @@ export default function RugForm({ rug }: { rug?: AdminRug }) {
         </label>
         <label className="check">
           <input type="checkbox" checked={f.featured} onChange={set("featured")} />
-          Also show it on the home page, under “On the gallery floor now”
+          Also show it on the home page, under “Featured Handmade Rugs”
         </label>
       </section>
     </form>

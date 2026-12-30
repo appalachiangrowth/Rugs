@@ -23,7 +23,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
             {"Bring a Tired Rug "}
             <em>Back to Life</em>
           </h1>
-          <p>Professional cleaning and expert repair services to restore the beauty and durability of your rugs.</p>
+          <p>Professional cleaning and expert repairs that restore your rug’s beauty and help it last.</p>
           <ul>
             <li>
               <i>
@@ -87,7 +87,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
             </li>
           </ul>
           <button className="clb" data-act="pickup">
-            {"Book a Service "}
+            {"Schedule Service "}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -105,18 +105,18 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
       <div className="wrap cln1">
         <div className="cl2">
           <div className="cl2t">
-            <div className="eyebrow rv">{"Cleaning & repair"}</div>
+            <div className="eyebrow rv">{"Cleaning & Repair"}</div>
             <h2 className="hl">
-              {"The look of your rug "}
-              <em>doesn’t please you?</em>
+              {"Is Your Rug "}
+              <em>Looking Worn?</em>
             </h2>
             <p className="rv d1">
-              Have you had your rug for years and it just does not look like it did when you first laid it in your home or
-              business? Let Tribal Rugs Gallery bring your rug back to life with our expert cleaning techniques. In addition, we
-              can repair your rug and restore it back to its original glory. We offer pick‑up and delivery services.
+              If your rug doesn’t look the way it did when you first brought it home, we can help. Our expert cleaning brings
+              tired rugs back to life, and our skilled repairs help restore their original beauty. We serve homes and businesses,
+              with convenient pick‑up and delivery.
             </p>
             <button className="btn pri rv d2" data-act="pickup">
-              {"Make your appointment "}
+              {"Schedule an Appointment "}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -147,11 +147,11 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                 <i />
               </div>
               <h2 className="hl">
-                {"How can we "}
-                <em>help</em>
-                {" your rug?"}
+                {"How Can We "}
+                <em>Help</em>
+                {" Your Rug?"}
               </h2>
-              <p>Choose a service and we’ll add it to your pick‑up request.</p>
+              <p>Select a service, and we’ll add it to your pick‑up request.</p>
             </div>
             <div className="cgg">
               <button type="button" className="cgi" data-act="pickup" data-s="Deep Cleaning">
@@ -172,7 +172,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Deep Cleaning</b>
-                <small>Remove dirt and allergens</small>
+                <small>Removes dirt and allergens</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Professional Wash">
                 <span className="cgp">
@@ -191,7 +191,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Professional Wash</b>
-                <small>Get a fresh and clean rug</small>
+                <small>For a fresh, clean rug</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Rug Repair">
                 <span className="cgp">
@@ -210,7 +210,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Rug Repair</b>
-                <small>Fix tears and damage</small>
+                <small>Fixes tears and damage</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Restoration">
                 <span className="cgp">
@@ -230,7 +230,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Restoration</b>
-                <small>Bring back original charm</small>
+                <small>Brings back its original charm</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Fringe Repair">
                 <span className="cgp">
@@ -249,7 +249,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Fringe Repair</b>
-                <small>Restore worn fringes</small>
+                <small>Restores worn fringe</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Stain Removal">
                 <span className="cgp">
@@ -268,7 +268,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Stain Removal</b>
-                <small>Remove tough stains</small>
+                <small>Lifts tough stains</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Edge Binding">
                 <span className="cgp">
@@ -288,7 +288,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Edge Binding</b>
-                <small>Strengthen the edges</small>
+                <small>Reinforces worn edges</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Area Rug Cleaning">
                 <span className="cgp">
@@ -307,7 +307,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Area Rug Cleaning</b>
-                <small>For all rug types</small>
+                <small>For every type of rug</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Color Restoration">
                 <span className="cgp">
@@ -329,7 +329,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Color Restoration</b>
-                <small>Bring life back to colors</small>
+                <small>Revives faded colors</small>
               </button>
               <button type="button" className="cgi" data-act="pickup" data-s="Premium Care">
                 <span className="cgp">
@@ -348,13 +348,13 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   </i>
                 </span>
                 <b>Premium Care</b>
-                <small>For your valuable rugs</small>
+                <small>For your most valued rugs</small>
               </button>
             </div>
             <div className="cgb">
               <i />
               <button className="btn pri" data-act="pickup">
-                {"Book a Service "}
+                {"Schedule Service "}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
@@ -369,36 +369,36 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
           <div className="pkt">
             <div className="jwe">
               <i />
-              <span>{"Pick‑up & delivery"}</span>
+              <span>{"Pick‑Up & Delivery"}</span>
             </div>
             <h2>
-              {"Book a "}
-              <em>Pick‑up</em>
+              {"Schedule a "}
+              <em>Pick‑Up</em>
             </h2>
             <p>
-              Rugs are heavy, so let us do the carrying. Tell us about your rug and choose a day that suits you. We’ll collect it
-              from your home or business, care for it in our workshop, and bring it back when it’s ready.
+              Rugs are heavy, so let us do the lifting. Tell us about your rug and choose a day that works for you. We’ll pick it
+              up from your home or business, care for it in our workshop, and deliver it back when it’s ready.
             </p>
             <ol>
               <li>
                 <i>1</i>
                 <div>
-                  <b>Send your request</b>
+                  <b>Submit Your Request</b>
                   <span>It only takes a minute.</span>
                 </div>
               </li>
               <li>
                 <i>2</i>
                 <div>
-                  <b>We collect your rug</b>
-                  <span>We call you first to agree the time.</span>
+                  <b>We Pick Up Your Rug</b>
+                  <span>We’ll call first to confirm a time.</span>
                 </div>
               </li>
               <li>
                 <i>3</i>
                 <div>
-                  <b>We clean or repair it</b>
-                  <span>Then we bring it back to you.</span>
+                  <b>We Clean or Repair It</b>
+                  <span>Then we deliver it back to you.</span>
                 </div>
               </li>
             </ol>
@@ -422,7 +422,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
             </div>
           </div>
           <form className="cform pkf" id="pkf">
-            <h3>Your pick‑up request</h3>
+            <h3>Request a Pick‑Up</h3>
             <div className="r">
               <div className="fld">
                 <input id="pk1" type="text" placeholder=" " required autoComplete="name" />
@@ -436,19 +436,19 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   required
                   autoComplete="tel"
                   pattern={"[0-9+\\(\\) .\\-]{7,}"}
-                  title="Please enter a phone number we can call"
+                  title="Please enter a valid phone number."
                 />
                 <label htmlFor="pk2">Phone *</label>
               </div>
             </div>
             <div className="fld">
               <input id="pk3" type="text" placeholder=" " required autoComplete="street-address" />
-              <label htmlFor="pk3">Pick‑up address *</label>
+              <label htmlFor="pk3">Pick‑Up Address *</label>
             </div>
             <div className="r">
               <div className="fld fs">
                 <select id="pk4">
-                  <option>Not sure – please advise me</option>
+                  <option>Not sure, please advise</option>
                   <option>Deep Cleaning</option>
                   <option>Professional Wash</option>
                   <option>Rug Repair</option>
@@ -460,15 +460,15 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                   <option>Color Restoration</option>
                   <option>Premium Care</option>
                 </select>
-                <label htmlFor="pk4">What does your rug need?</label>
+                <label htmlFor="pk4">Service Needed</label>
               </div>
               <div className="fld fs">
                 <input id="pk5" type="date" required />
-                <label htmlFor="pk5">Preferred day * (Mon – Sat)</label>
+                <label htmlFor="pk5">Preferred Date * (Mon–Sat)</label>
               </div>
             </div>
             <fieldset>
-              <legend>Best time</legend>
+              <legend>Preferred Time</legend>
               <label>
                 <input type="radio" name="pkw" value="morning" defaultChecked />
                 <span>Morning</span>
@@ -480,10 +480,10 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
             </fieldset>
             <div className="fld">
               <textarea id="pk6" placeholder=" " />
-              <label htmlFor="pk6">About your rug: size, how many, any damage</label>
+              <label htmlFor="pk6">Rug details (size, quantity, any damage)</label>
             </div>
             <button className="jwp">
-              {"Book a Pick‑up "}
+              {"Request Pick‑Up "}
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -496,7 +496,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
-            <p className="pkn">We’ll call you to confirm the day before we come.</p>
+            <p className="pkn">We’ll call to confirm your pick‑up before we come.</p>
           </form>
           <div className="pkd" id="pkd" tabIndex={-1} hidden>
             <svg
@@ -514,7 +514,7 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
             <h3 />
             <p />
             <button className="jwp" type="button" data-act="pkagain">
-              Book another pick‑up
+              Schedule Another Pick‑Up
             </button>
           </div>
         </div>
