@@ -88,13 +88,13 @@ model RugPhoto {
 /// contact details shown on the website (always one row, id 1)
 model SiteSettings {
   id           Int      @id
-  addressLine1 String   @default("2214 Unit 1, 2 & 3 Electric Rd") @db.VarChar(160)
-  addressLine2 String   @default("Roanoke, VA 24018") @db.VarChar(160)
+  addressLine1 String   @default("1535 Apperson Dr.") @db.VarChar(160)
+  addressLine2 String   @default("Salem, VA 24153") @db.VarChar(160)
   streetShort  String   @default("Apperson Drive") @db.VarChar(80)
   city         String   @default("Roanoke") @db.VarChar(80)
   state        String   @default("Virginia") @db.VarChar(80)
   /// what the "Get directions" buttons search for in Google Maps
-  mapsQuery    String   @default("2214 Electric Rd, Roanoke, VA 24018") @db.VarChar(240)
+  mapsQuery    String   @default("1535 Apperson Dr, Salem, VA 24153") @db.VarChar(240)
   phone        String   @default("(540) 685‑4360") @db.VarChar(40)
   hours        String   @default("Mon – Sat: 10 AM – 6 PM") @db.VarChar(120)
   facebookUrl  String   @default("") @db.VarChar(240)

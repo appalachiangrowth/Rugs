@@ -13,6 +13,10 @@ const config: NextConfig = {
       { source: "/uploads/:path*", destination: `${backend}/uploads/:path*` },
     ];
   },
+  async redirects() {
+    /* the address of the contact page on the earlier website, still used in the legal documents */
+    return [{ source: "/contact-us", destination: "/contact", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },

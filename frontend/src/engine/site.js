@@ -1021,6 +1021,10 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
     jewelry: "/jewelry",
     cleaning: "/rug-cleaning-repair",
     contact: "/contact",
+    /* these three are only on the page when it was opened at their own address */
+    privacy: "/privacy-policy",
+    terms: "/terms-of-service",
+    waiver: "/rug-cleaning-waiver",
   };
   const pathOf = (p) => (p === "rug" ? "/our-rugs/" + RUGS[RPI].slug : PATHS[p]);
   let popping = false;
@@ -1123,7 +1127,7 @@ void main(){float W=room.x,H=room.y,zF=room.z;vec2 nd=v*2.-1.;vec3 rd=normalize(
   function onScroll() {
     const y = scrollY,
       home = page === "home",
-      dark = page !== "rug" && page !== "home";
+      dark = !["rug", "home", "privacy", "terms", "waiver"].includes(page);
     if (MOB.matches) {
       $("#hdr").classList.toggle("solid", y > 40 || !dark);
       $("#hdr").classList.toggle("ondark", dark && y <= 40);

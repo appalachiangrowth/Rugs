@@ -34,6 +34,9 @@ export const TITLES = {
   jewelry: "Jewelry · Tribal Rugs Gallery",
   cleaning: "Rug Cleaning & Repair · Tribal Rugs Gallery",
   contact: "Contact Us · Tribal Rugs Gallery",
+  privacy: "Privacy Policy · Tribal Rugs Gallery",
+  terms: "Terms of Service · Tribal Rugs Gallery",
+  waiver: "Rug Cleaning Waiver · Tribal Rugs Gallery",
 };
 
 export type PageKey = keyof typeof TITLES | "rug";

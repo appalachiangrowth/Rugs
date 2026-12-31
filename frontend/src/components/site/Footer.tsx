@@ -157,6 +157,11 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
             </a>
           </div>
         </div>
+        <nav className="fxl" aria-label="Legal">
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-of-service">Terms of Service</a>
+          <a href="/rug-cleaning-waiver">Rug Cleaning Waiver</a>
+        </nav>
         <div className="fxt">
           <span>{`© Tribal Rugs Gallery · ${settings.city}, ${settings.state}`}</span>
           <span>Appalachian Growth Solutions</span>

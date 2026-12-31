@@ -17,7 +17,7 @@ const GROUPS: [string, Field[]][] = [
     "Address",
     [
       ["addressLine1", "Street address", "First line, for example 123 Main St, Suite 4"],
-      ["addressLine2", "City, state and ZIP", "Second line, for example Roanoke, VA 24018"],
+      ["addressLine2", "City, state and ZIP", "Second line, for example Salem, VA 24153"],
       ["streetShort", "Short street name", "Used in small spaces, for example Apperson Drive"],
       ["city", "City", ""],
       ["state", "State", "Written out, for example Virginia"],

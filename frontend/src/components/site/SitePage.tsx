@@ -7,6 +7,7 @@ import Header from "./Header";
 import Home from "./Home";
 import Intro from "./Intro";
 import Jewelry from "./Jewelry";
+import Legal from "./Legal";
 import OurRugs from "./OurRugs";
 import OurStory from "./OurStory";
 import Overlay from "./Overlay";
@@ -44,6 +45,7 @@ export default async function SitePage({ page }: { page: PageKey }) {
         <Jewelry {...props} />
         <Cleaning {...props} />
         <Contact {...props} />
+        {(page === "privacy" || page === "terms" || page === "waiver") && <Legal page={page} />}
       </main>
       <Footer {...props} />
       <Showroom {...props} />

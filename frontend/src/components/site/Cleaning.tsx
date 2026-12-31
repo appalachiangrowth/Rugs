@@ -497,6 +497,10 @@ export default function Cleaning({ settings, images, telUrl, page }: SiteProps) 
               </svg>
             </button>
             <p className="pkn">We’ll call to confirm your pick‑up before we come.</p>
+            <p className="pkn">
+              {"Before we clean your rug, please review our "}
+              <a href="/rug-cleaning-waiver">Rug Cleaning Authorization &amp; Liability Waiver</a>.
+            </p>
           </form>
           <div className="pkd" id="pkd" tabIndex={-1} hidden>
             <svg
