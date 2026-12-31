@@ -1,8 +1,8 @@
-/* The text of the legal pages, word for word from the Word documents of December 2026 */
+/* The text of the legal pages, word for word from the Word documents; only the effective date was changed */
 export const LEGAL = {
   privacy: {
     title: "Privacy Policy",
-    date: "Effective Date: December 2026",
+    date: "Effective Date: January 2027",
     html: `<p>Tribal Rugs Gallery (“we,” “us,” or “our”) respects your privacy. This Privacy Policy explains how we collect, use, share, and protect personal information when you visit tribalrugsgalleryva.com, contact us, purchase products, visit our gallery, or request rug-related services.</p>
 <h2>1. Information We Collect</h2>
 <p>Depending on how you interact with us and which website features are available, we may collect:</p>
@@ -63,7 +63,7 @@ Contact form: <a href="/contact">https://tribalrugsgalleryva.com/contact-us/</a>
   },
   terms: {
     title: "Terms of Service",
-    date: "Effective Date: December 2026",
+    date: "Effective Date: January 2027",
     html: `<p>These Terms of Service (“Terms”) govern your use of tribalrugsgalleryva.com and, when applicable, purchases and rug-related services provided by Tribal Rugs Gallery (“we,” “us,” or “our”). By agreeing to these Terms when placing an order or authorizing services, you agree to the applicable provisions below. Additional terms disclosed and agreed to for a particular transaction also apply. Nothing in these Terms limits rights that cannot lawfully be waived.</p>
 <h2>1. Website Use and Product Information</h2>
 <p>Our website provides information about available rugs, other merchandise, and rug-related services. Online shopping, payment, booking, inquiry, or delivery features may be offered from time to time. You agree to use the website lawfully, provide accurate information, and refrain from fraudulent transactions, unauthorized access, interference with the website, or misuse of its content.</p>
