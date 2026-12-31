@@ -11243,6 +11243,18 @@ button.cgi {
   color: #f3e3c8;
   opacity: 0.85;
 }
+.fxt a,
+footer.fx .fxt a {
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  transition: color 0.3s;
+}
+.fxt a:hover {
+  color: #f0d6a2;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .fxl a:hover {
   opacity: 1;
   text-decoration: underline;

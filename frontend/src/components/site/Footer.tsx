@@ -160,11 +160,12 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
         <nav className="fxl" aria-label="Legal">
           <a href="/privacy-policy">Privacy Policy</a>
           <a href="/terms-of-service">Terms of Service</a>
-          <a href="/rug-cleaning-waiver">Rug Cleaning Waiver</a>
         </nav>
         <div className="fxt">
           <span>{`© Tribal Rugs Gallery · ${settings.city}, ${settings.state}`}</span>
-          <span>Appalachian Growth Solutions</span>
+          <a href="https://appalachiangrowthsolutions.com" target="_blank" rel="noopener">
+            Appalachian Growth Solutions
+          </a>
           <button type="button" id="fxup">
             {"Back to Top "}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
