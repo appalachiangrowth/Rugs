@@ -6877,15 +6877,7 @@ html.flyin #intro {
   top: var(--introtop, 0px);
   overflow: hidden;
   will-change: opacity;
-  background: linear-gradient(180deg, #0b74c6 0, #2e93dc 30%, #6db9ec 58%, #bfe0f6 82%, #eaf5fc 100%);
-}
-#introcv {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  will-change: transform;
+  background: linear-gradient(180deg, #0b6dbd 0, #2a86d2 28%, #68b0e6 56%, #b4daf4 76%, #e4f3fc 100%);
 }
 #introimg {
   position: absolute;
@@ -6897,53 +6889,65 @@ html.flyin #intro {
   transform-origin: 50% 50%;
   will-change: transform;
 }
+/* clouds: two soft ones high up, one in the middle, and a bank along the bottom */
 .ipf {
   position: absolute;
   display: block;
-  width: 62vmax;
-  height: 24vmax;
-  will-change: transform;
   background:
-    radial-gradient(
-      ellipse 33% 38% at 36% 56%,
-      rgba(255, 255, 255, 0.95),
-      rgba(255, 255, 255, 0.5) 45%,
-      rgba(255, 255, 255, 0) 100%
-    ),
-    radial-gradient(
-      ellipse 31% 40% at 63% 46%,
-      rgba(255, 255, 255, 0.9),
-      rgba(255, 255, 255, 0.45) 45%,
-      rgba(255, 255, 255, 0) 100%
-    ),
-    radial-gradient(ellipse 46% 30% at 50% 66%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 100%);
+    radial-gradient(ellipse 32% 42% at 34% 58%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 34% 46% at 62% 44%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 50% 30% at 50% 56%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 100%);
 }
-.ipf.p0 {
-  left: -22vmax;
-  top: 58%;
-}
-.ipf.p1 {
-  left: 64%;
-  top: 66%;
-}
-.ipf.p2 {
-  left: -16vmax;
+.ipf.c0 {
+  left: -10%;
   top: 8%;
-  opacity: 0.75;
+  width: 38%;
+  height: 18%;
 }
-.ipf.p3 {
-  left: 68%;
-  top: 4%;
-  opacity: 0.7;
+.ipf.c1 {
+  left: 66%;
+  top: 9%;
+  width: 40%;
+  height: 20%;
 }
-.ipf.p4 {
-  left: 16%;
-  top: 84%;
+.ipf.c2 {
+  left: 23%;
+  top: 38%;
+  width: 32%;
+  height: 13%;
+  transform: rotate(-3deg);
 }
-.ipf.p5 {
-  left: 52%;
-  top: 88%;
-  opacity: 0.8;
+.ipbank {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: -4%;
+  height: 34%;
+  background:
+    radial-gradient(ellipse 24% 62% at 16% 78%, #fff 45%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 24% 46% at 45% 90%, #fff 45%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 30% 78% at 84% 82%, #fff 45%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.95) 82%);
+}
+@media (max-aspect-ratio: 1/1) {
+  .ipf.c0 {
+    left: -34%;
+    width: 84%;
+    height: 11%;
+  }
+  .ipf.c1 {
+    left: 50%;
+    width: 88%;
+    height: 12%;
+  }
+  .ipf.c2 {
+    left: 6%;
+    width: 70%;
+    height: 8%;
+  }
+  .ipbank {
+    height: 24%;
+  }
 }
 #introskip {
   position: absolute;

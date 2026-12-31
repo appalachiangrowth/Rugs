@@ -4,6 +4,8 @@ document.documentElement.classList.add("js");
   var h = document.documentElement;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (/[?&]preview=/.test(location.search)) return;
+  /* no entrance on the legal pages */
+  if (/^\/(privacy-policy|terms-of-service|rug-cleaning-waiver)\b/.test(location.pathname)) return;
   h.classList.add("flyin");
   setTimeout(function () {
     h.classList.remove("flyin");
