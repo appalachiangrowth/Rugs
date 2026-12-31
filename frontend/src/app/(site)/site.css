@@ -11073,3 +11073,49 @@ button.cgi {
     grid-template-columns: 104px 1fr;
   }
 }
+
+/* every rug card: the rug fills the whole card, labels stay on top */
+.card .im .sc,
+#p-rugs .card .im .sc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  background-size: cover;
+  filter: none;
+}
+.card:hover .im .rt,
+#p-rugs .card:hover .im .rt {
+  transform: scale(1.05);
+}
+.card .badge,
+.card .eye,
+.card .szt {
+  box-shadow: 0 3px 10px rgba(40, 24, 18, 0.28);
+}
+.card .szt {
+  transition: transform 0.5s var(--ease);
+}
+.card:hover .szt,
+.card:focus-within .szt {
+  opacity: 1;
+}
+@media (min-width: 761px) {
+  .card:hover .szt,
+  .card:focus-within .szt {
+    transform: translateY(-50px);
+  }
+}
+#p-rugs .card .im {
+  aspect-ratio: 4/5;
+  overflow: hidden;
+}
+#p-rugs .card .szt {
+  display: block;
+  transform: none;
+}
+#p-rugs .card h3 {
+  margin-top: 14px;
+}

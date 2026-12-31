@@ -12,7 +12,7 @@ const Eye = () => (
 
 type Props = { rug: Rug & { index?: number }; maxLength: number; badge?: string; delay?: number };
 
-/* One rug in a list, drawn to scale: the longest rug in the gallery sets the height */
+/* One rug in a list; the style sheet makes the picture fill the whole card */
 export default function RugCard({ rug, maxLength, badge, delay }: Props) {
   const i = rug.index;
   return (

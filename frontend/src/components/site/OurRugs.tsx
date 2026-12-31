@@ -9,7 +9,7 @@ export default function OurRugs({ images, rugs, maxLength, page }: SiteProps) {
         <div className="wrap invt">
           <div className="eyebrow">Handmade Rug Collection</div>
           <h1>Our Rugs</h1>
-          <p>Every rug is shown to scale, so you can easily compare sizes. Select any rug to see the details.</p>
+          <p>Explore handmade wool and silk rugs, tribal designs, and runners. Select any rug to see its full details.</p>
           <i />
         </div>
       </div>
