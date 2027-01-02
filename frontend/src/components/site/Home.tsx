@@ -21,14 +21,6 @@ const REVIEWS = [
   ["Christina Temple", "The rugs are all so unique and beautifully curated. I would absolutely recommend."],
   ["Crystal Brown", "He has a beautiful selection of rugs and very fair pricing."],
   ["Kristan May", "If you’re looking for an heirloom quality rug then this is the place."],
-  ["Zack Gerber", "The rugs are beautiful and masterfully made. Mohammed was helpful, patient and kind."],
-  ["Lisa K. Taylor", "I will definitely be doing more business with them. They are awesome!!"],
-  ["Lorrie Hite", "Fair price, great customer service, high quality carpets."],
-  ["Kathleen Moses Benson", "Excellent knowledgeable service from owner Mohammad."],
-  ["Margaret Harvey", "We were very pleased with the alteration and the cleaning."],
-  ["Lee Gouffray", "They look great!!! I am very happy to recommend Tribal Rugs."],
-  ["Bruce Mueller", "He is very knowledgeable and is willing to share his knowledge."],
-  ["Catherine VanNoy", "The merchandise and expertise found in this store are an uncommon treasure."],
 ];
 const GOOGLE_REVIEWS = "https://search.google.com/local/reviews?placeid=ChIJNxkiOiYLTYgRdSFFUDq8rAQ";
 
