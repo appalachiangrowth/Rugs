@@ -157,9 +157,12 @@ export default function Footer({ settings, mapsUrl, telUrl }: SiteProps) {
             </a>
           </div>
         </div>
-        <nav className="fxl" aria-label="Legal">
+        <nav className="fxl" aria-label="More links">
           <a href="/privacy-policy">Privacy Policy</a>
           <a href="/terms-of-service">Terms of Service</a>
+          <a href="/admin" rel="nofollow">
+            Admin
+          </a>
         </nav>
         <div className="fxt">
           <span>{`© Tribal Rugs Gallery · ${settings.city}, ${settings.state}`}</span>

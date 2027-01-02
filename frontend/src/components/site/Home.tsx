@@ -16,6 +16,22 @@ const Icon = ({ children }: { children: React.ReactNode }) => (
   </svg>
 );
 
+/* short excerpts, word for word, from the gallery's own 5-star Google reviews (January 2027) */
+const REVIEWS = [
+  ["Christina Temple", "The rugs are all so unique and beautifully curated. I would absolutely recommend."],
+  ["Crystal Brown", "He has a beautiful selection of rugs and very fair pricing."],
+  ["Kristan May", "If you’re looking for an heirloom quality rug then this is the place."],
+  ["Zack Gerber", "The rugs are beautiful and masterfully made. Mohammed was helpful, patient and kind."],
+  ["Lisa K. Taylor", "I will definitely be doing more business with them. They are awesome!!"],
+  ["Lorrie Hite", "Fair price, great customer service, high quality carpets."],
+  ["Kathleen Moses Benson", "Excellent knowledgeable service from owner Mohammad."],
+  ["Margaret Harvey", "We were very pleased with the alteration and the cleaning."],
+  ["Lee Gouffray", "They look great!!! I am very happy to recommend Tribal Rugs."],
+  ["Bruce Mueller", "He is very knowledgeable and is willing to share his knowledge."],
+  ["Catherine VanNoy", "The merchandise and expertise found in this store are an uncommon treasure."],
+];
+const GOOGLE_REVIEWS = "https://search.google.com/local/reviews?placeid=ChIJNxkiOiYLTYgRdSFFUDq8rAQ";
+
 const COLLECTIONS = [
   {
     key: "New Arrivals",
@@ -636,134 +652,29 @@ export default function Home({ settings, images, mapsUrl, telUrl, featured, maxL
           </h2>
         </div>
         <div className="rvg">
-          <article className="rvb">
-            <div className="rvs" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-            </div>
-            <p>Your customer’s review will appear here.</p>
-            <footer>
-              <i aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                  <circle cx="12" cy="8.5" r="3.700" />
-                  <path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" />
-                </svg>
-              </i>
-              <div>
-                <b>Customer Name</b>
-                <span>Google Review</span>
+          {REVIEWS.map(([name, text]) => (
+            <article className="rvb" key={name}>
+              <div className="rvs" role="img" aria-label="5 out of 5 stars">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <svg key={n} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
+                  </svg>
+                ))}
               </div>
-            </footer>
-          </article>
-          <article className="rvb">
-            <div className="rvs" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-            </div>
-            <p>Your customer’s review will appear here.</p>
-            <footer>
-              <i aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                  <circle cx="12" cy="8.5" r="3.700" />
-                  <path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" />
-                </svg>
-              </i>
-              <div>
-                <b>Customer Name</b>
-                <span>Facebook Review</span>
-              </div>
-            </footer>
-          </article>
-          <article className="rvb">
-            <div className="rvs" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-            </div>
-            <p>Your customer’s review will appear here.</p>
-            <footer>
-              <i aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                  <circle cx="12" cy="8.5" r="3.700" />
-                  <path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" />
-                </svg>
-              </i>
-              <div>
-                <b>Customer Name</b>
-                <span>Yelp Review</span>
-              </div>
-            </footer>
-          </article>
-          <article className="rvb">
-            <div className="rvs" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M12 3.5l2.6 5.4 5.900.8-4.3 4.1 1 5.800L12 16.800l-5.2 2.8 1-5.800L3.5 9.700l5.9-.800z" />
-              </svg>
-            </div>
-            <p>Your customer’s review will appear here.</p>
-            <footer>
-              <i aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                  <circle cx="12" cy="8.5" r="3.700" />
-                  <path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" />
-                </svg>
-              </i>
-              <div>
-                <b>Customer Name</b>
-                <span>Google Review</span>
-              </div>
-            </footer>
-          </article>
+              <p>“{text}”</p>
+              <footer>
+                <i aria-hidden="true">{name[0]}</i>
+                <div>
+                  <b>{name}</b>
+                  <span>Google Review</span>
+                </div>
+              </footer>
+            </article>
+          ))}
+          <a className="rvb rvm" href={GOOGLE_REVIEWS} target="_blank" rel="noopener">
+            <p>Read all of our reviews on Google</p>
+            <b>See All Reviews →</b>
+          </a>
         </div>
       </section>
       <section className="vst" aria-label="Visit our gallery">
